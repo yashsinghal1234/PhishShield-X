@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import mermaid from 'mermaid';
 
 const PIPELINE_MERMAID = `flowchart TD
@@ -67,43 +68,52 @@ const PIPELINE_MERMAID = `flowchart TD
 export function ArchitectureDiagramSheet() {
   const rawId = useId().replace(/:/g, '');
   const [svgHtml, setSvgHtml] = useState('');
-  const [zoom, setZoom] = useState(1);
+  const [renderError, setRenderError] = useState(null);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: 'base',
-      securityLevel: 'loose',
-      flowchart: {
-        useMaxWidth: true,
-        htmlLabels: true,
-        curve: 'basis',
-        nodeSpacing: 26,
-        rankSpacing: 34,
-      },
-      themeVariables: {
-        primaryColor: '#DBEAFE',
-        primaryTextColor: '#0F172A',
-        primaryBorderColor: '#1D4ED8',
-        lineColor: '#334155',
-        secondaryColor: '#CCFBF1',
-        tertiaryColor: '#FEF3C7',
-        clusterBkg: '#FFFFFF',
-        clusterBorder: '#94A3B8',
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-        fontSize: '12px',
-      },
-    });
+    const renderDiagram = async () => {
+      try {
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: 'base',
+          securityLevel: 'loose',
+          flowchart: {
+            useMaxWidth: true,
+            htmlLabels: false,
+            curve: 'basis',
+            nodeSpacing: 16,
+            rankSpacing: 24,
+            padding: 8,
+          },
+          themeVariables: {
+            primaryColor: '#DBEAFE',
+            primaryTextColor: '#0F172A',
+            primaryBorderColor: '#1D4ED8',
+            lineColor: '#334155',
+            secondaryColor: '#CCFBF1',
+            tertiaryColor: '#FEF3C7',
+            clusterBkg: '#FFFFFF',
+            clusterBorder: '#94A3B8',
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            fontSize: '12px',
+          },
+        });
 
-    mermaid
-      .render(`mermaid-pipeline-${rawId}`, PIPELINE_MERMAID)
-      .then(({ svg }) => {
-        if (active) setSvgHtml(svg);
-      })
-      .catch((err) => {
+        const uniqueId = `mermaid-pipeline-${rawId}-${Math.random().toString(36).slice(2, 8)}`;
+        const { svg } = await mermaid.render(uniqueId, PIPELINE_MERMAID);
+        if (active) {
+          setSvgHtml(svg);
+          setRenderError(null);
+        }
+      } catch (err) {
         console.error('Mermaid render error:', err);
-      });
+        if (active) setRenderError(err?.message || 'Failed to render diagram');
+      }
+    };
+
+    renderDiagram();
 
     return () => {
       active = false;
@@ -111,64 +121,86 @@ export function ArchitectureDiagramSheet() {
   }, [rawId]);
 
   return (
-    <div className="w-full rounded-xl sm:rounded-2xl bg-[#F4F1EA] text-slate-900 p-4 sm:p-5 shadow-2xl border border-black/15 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/15 pb-2">
-        <div>
-          <span className="font-mono text-[9px] uppercase tracking-widest text-blue-700 block">
-            FIG 1 // MERMAID ARCHITECTURE FLOWCHART
-          </span>
-          <h3 className="font-['Instrument_Serif'] italic text-xl sm:text-2xl text-slate-900">
-            PhishShield-X Detection Pipeline
-          </h3>
-        </div>
-
-        {/* Zoom Controls for crisp inspection */}
-        <div className="flex items-center gap-1 font-mono text-[10px]">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}
-            className="px-2 py-0.5 rounded border border-black/25 bg-white/75 hover:bg-white cursor-pointer"
-            title="Zoom Out"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom(1)}
-            className="px-2 py-0.5 rounded border border-black/25 bg-white/75 hover:bg-white cursor-pointer"
-            title="Reset Zoom"
-          >
-            {Math.round(zoom * 100)}%
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.2).toFixed(1)))}
-            className="px-2 py-0.5 rounded border border-black/25 bg-white/75 hover:bg-white cursor-pointer"
-            title="Zoom In"
-          >
-            +
-          </button>
-        </div>
-      </div>
-
-      {/* Rendered Mermaid Flowchart */}
-      <div className="w-full rounded-xl bg-white/85 border border-black/15 p-3 overflow-auto max-h-[580px]">
-        {svgHtml ? (
-          <div
-            className="origin-top-left transition-transform duration-150"
-            style={{
-              transform: `scale(${zoom})`,
-              width: `${100 / zoom}%`,
-            }}
-            dangerouslySetInnerHTML={{ __html: svgHtml }}
-          />
-        ) : (
-          <div className="py-12 text-center font-mono text-xs text-slate-500">
-            Rendering Mermaid pipeline flowchart...
+    <>
+      <div className="w-full rounded-xl sm:rounded-2xl bg-[#F4F1EA] text-slate-900 p-4 sm:p-5 shadow-2xl border border-black/15 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/15 pb-2">
+          <div>
+            <span className="font-mono text-[9px] uppercase tracking-widest text-blue-700 block">
+              FIG 1 // MERMAID ARCHITECTURE FLOWCHART
+            </span>
+            <h3 className="font-['Instrument_Serif'] italic text-xl sm:text-2xl text-slate-900">
+              PhishShield-X Detection Pipeline
+            </h3>
           </div>
-        )}
+
+          <button
+            type="button"
+            onClick={() => setIsExpanded(true)}
+            className="px-2.5 py-1 rounded border border-black/25 bg-white/80 hover:bg-white font-mono text-[10px] font-semibold text-slate-800 cursor-pointer"
+          >
+            ⤢ Expand Full View
+          </button>
+        </div>
+
+        {/* Full-Fit Mermaid Flowchart (100% visible inside card) */}
+        <div
+          onClick={() => setIsExpanded(true)}
+          title="Click to expand full screen"
+          className="w-full rounded-xl bg-white/95 border border-black/15 p-2.5 cursor-pointer hover:border-blue-500/50 transition-colors"
+        >
+          {renderError ? (
+            <div className="py-8 text-center font-mono text-xs text-rose-700">
+              Mermaid error: {renderError}
+            </div>
+          ) : svgHtml ? (
+            <div
+              className="w-full [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-w-full [&_svg]:block"
+              dangerouslySetInnerHTML={{ __html: svgHtml }}
+            />
+          ) : (
+            <div className="py-12 text-center font-mono text-xs text-slate-500">
+              Rendering Mermaid pipeline flowchart...
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {/* Fullscreen Lightbox Modal via Portal (renders above navbar & side tabs) */}
+      {isExpanded &&
+        svgHtml &&
+        createPortal(
+          <div
+            onClick={() => setIsExpanded(false)}
+            style={{ zIndex: 99999 }}
+            className="fixed inset-0 bg-black/85 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-6xl h-[88vh] bg-white rounded-2xl border border-slate-300 shadow-2xl flex flex-col overflow-hidden"
+            >
+              <div className="shrink-0 flex items-center justify-between border-b border-slate-200 px-5 py-3 bg-slate-50">
+                <span className="font-mono text-xs font-bold text-slate-900 uppercase tracking-wider">
+                  PhishShield-X Multimodal Detection Pipeline
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded(false)}
+                  className="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white font-mono text-xs font-semibold cursor-pointer hover:bg-blue-600 transition-colors"
+                >
+                  ✕ Close
+                </button>
+              </div>
+              <div className="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center bg-white">
+                <div
+                  className="w-full flex items-center justify-center [&_svg]:w-full [&_svg]:max-w-full [&_svg]:max-h-[74vh] [&_svg]:h-auto [&_svg]:mx-auto"
+                  dangerouslySetInnerHTML={{ __html: svgHtml }}
+                />
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 

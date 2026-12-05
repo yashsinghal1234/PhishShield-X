@@ -64,14 +64,6 @@ export default function ContactModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const getMailtoLink = () => {
-    const subject = encodeURIComponent(`ShadowLens Inquiry from ${name || email || 'Visitor'}`);
-    const body = encodeURIComponent(
-      `Name: ${name || 'N/A'}\nEmail: ${email}\n\nMessage:\n${message}\n\n---\nSent via ShadowLens PhishShield-X Platform`
-    );
-    return `mailto:singhalyash307@gmail.com?subject=${subject}&body=${body}`;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !message.trim()) return;
@@ -87,29 +79,49 @@ export default function ContactModal({ isOpen, onClose }) {
       } catch {}
     }
 
-    // 1. Submit to backend API to log in SQLite & inquiries.json
+    // 1. Optional backend audit log (non-blocking)
+    fetch(`${getApiBaseUrl()}/api/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: name.trim(),
+        email: email.trim(),
+        message: message.trim(),
+      }),
+    }).catch(() => {});
+
+    // 2. Send email directly in background without opening any mail client
     try {
-      await fetch(`${getApiBaseUrl()}/api/contact`, {
+      const res = await fetch('https://formsubmit.co/ajax/singhalyash307@gmail.com', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
         body: JSON.stringify({
-          name: name.trim(),
+          name: name.trim() || 'Visitor',
           email: email.trim(),
           message: message.trim(),
+          _subject: `ShadowLens Inquiry from ${name.trim() || email.trim()}`,
+          _replyto: email.trim(),
+          _captcha: 'false',
+          _template: 'table',
         }),
       });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === 'false' || data.success === false) {
+        throw new Error(data.message || 'Failed to send email directly.');
+      }
+
+      setIsSent(true);
     } catch (err) {
-      console.warn('Backend contact logging notice:', err);
+      setErrorMessage(
+        err?.message || 'Unable to deliver message right now. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    // 2. Open email client directly with mailto addressed to singhalyash307@gmail.com
-    const mailtoUrl = getMailtoLink();
-    window.location.href = mailtoUrl;
-
-    setIsSubmitting(false);
-    setIsSent(true);
   };
 
   const handleReset = () => {
@@ -203,26 +215,26 @@ export default function ContactModal({ isOpen, onClose }) {
               <CheckCircle2 size={28} />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-white">Opening in Email Client...</h3>
+              <h3 className="text-lg font-bold text-white">Message Sent Directly</h3>
               <p className="text-xs text-neutral-400 max-w-sm leading-relaxed">
-                Your message has been addressed directly to Yash Singhal (<span className="text-neutral-200 font-mono">singhalyash307@gmail.com</span>) in your default mail app and recorded in our audit log.
+                Your message has been delivered directly to Yash Singhal (<span className="text-neutral-200 font-mono">singhalyash307@gmail.com</span>) without leaving the site.
               </p>
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-2.5 w-full">
-              <a
-                href={getMailtoLink()}
-                className="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Mail size={13} />
-                <span>Re-open in Mail App</span>
-              </a>
               <button
                 type="button"
                 onClick={handleReset}
-                className="flex-1 py-2 px-3 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 Send Another Message
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 py-2 px-3 rounded-xl bg-[#0047FF] hover:bg-[#0039CC] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Done
               </button>
             </div>
           </div>
