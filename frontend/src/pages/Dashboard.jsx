@@ -278,7 +278,7 @@ export default function Dashboard() {
         </div>
 
         {/* CARD 5: Font Specimen Neo-Grotesk Bento (Middle-Right from Image) */}
-        <div className="md:col-span-4 rounded-[32px] bg-[#080A0F] text-white p-6 shadow-lg border border-[#1E2533] flex flex-col justify-between">
+        <div className="md:col-span-4 rounded-[32px] bg-[#0D0D0D] text-white p-6 shadow-lg border border-[#1E2533] flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
             <span className="font-['Silkscreen'] text-[10px] text-[#9BBFE0] tracking-wider">
               TYPE SYSTEM
@@ -328,7 +328,7 @@ export default function Dashboard() {
         </div>
 
         {/* CARD 7: Pitch Black "IRL TO URL & BACK AGAIN" Bento (Bottom-Right from Image) */}
-        <div className="md:col-span-8 rounded-[32px] bg-[#080A0F] text-white p-7 md:p-9 border border-[#1E2533] flex flex-col justify-between shadow-xl min-h-[300px] relative overflow-hidden">
+        <div className="md:col-span-8 rounded-[32px] bg-[#0D0D0D] text-white p-7 md:p-9 border border-[#1E2533] flex flex-col justify-between shadow-xl min-h-[300px] relative overflow-hidden">
           <div className="flex items-center justify-between">
             <span className="font-['Silkscreen'] text-[11px] text-[#9BBFE0] tracking-wider uppercase">
               ■ QUISHING & PHYSICAL TELEMETRY

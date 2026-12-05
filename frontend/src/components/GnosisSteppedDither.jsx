@@ -2,12 +2,12 @@ import React, { useEffect, useRef } from 'react';
 
 /**
  * GnosisSteppedDither:
- * Recreates the exact Gnosis / XXIX stepped silhouette and generative dithered texture:
- * - Beautifully balanced 90-degree stepped staircase container matching the original editorial proportions
- * - Procedural dithered wave / flow field in electric cobalt blue (#0047FF) and white stippled dots
- * - Interactive mouse ripple & organic ambient flow
+ * Exact recreation of the dithered diagonal light-beam banner with stepped atmospheric top fade:
+ * - True 6x6 cross-hatch (X) & diamond-stipple dither matrix at 2px pixel resolution
+ * - Sweeping diagonal white-to-cobalt light beam + upper-left crest + diagonal wave ripples
+ * - Stepped top-edge fade blocks + silky CSS gradient overlay dissolving into #242424
  */
-export default function GnosisSteppedDither({ className = '', height = 420 }) {
+export default function GnosisSteppedDither({ className = '', height = 320 }) {
   const canvasRef = useRef(null);
   const mouseRef = useRef({ x: -1000, y: -1000 });
   const [currentHeight, setCurrentHeight] = React.useState(height);
@@ -15,8 +15,8 @@ export default function GnosisSteppedDither({ className = '', height = 420 }) {
   useEffect(() => {
     const getResponsiveHeight = () => {
       if (typeof window === 'undefined') return height;
-      if (window.innerWidth < 640) return Math.min(240, height);
-      if (window.innerWidth < 1024) return Math.min(320, height);
+      if (window.innerWidth < 640) return Math.min(200, height);
+      if (window.innerWidth < 1024) return Math.min(260, height);
       return height;
     };
 
@@ -60,74 +60,130 @@ export default function GnosisSteppedDither({ className = '', height = 420 }) {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
 
-    // Resolution scale for retro dither pixelation effect
-    const scale = 3;
+    const scale = 2;
 
-    // Standard 4x4 Bayer Dither Matrix for authentic digital stippling
-    const bayer4 = [
-      [ 0,  8,  2, 10],
-      [12,  4, 14,  6],
-      [ 3, 11,  1,  9],
-      [15,  7, 13,  5]
+    // 6x6 Diagonal X-Crosshatch threshold matrix:
+    // Low values lie along the X diagonals (forming crisp X stitches at mid-tones)
+    const crossMatrix = [
+      [ 2, 26, 18, 22, 28,  4],
+      [27,  6, 14, 16,  8, 29],
+      [19, 15,  0,  1, 17, 21],
+      [23, 13,  3,  5, 11, 25],
+      [30,  9, 12, 10,  7, 31],
+      [ 4, 32, 20, 24, 33,  2],
     ];
 
     let t = 0;
 
     const render = () => {
-      t += 0.018;
+      t += 0.015;
 
-      ctx.fillStyle = '#0047FF'; // Electric Gnosis Cobalt Blue base
-      ctx.fillRect(0, 0, width, h);
-
-      const mx = mouseRef.current.x / scale;
-      const my = mouseRef.current.y / scale;
-
-      const imgData = ctx.getImageData(0, 0, width, h);
+      const imgData = ctx.createImageData(width, h);
       const data = imgData.data;
 
-      for (let y = 0; y < h; y += scale) {
-        const rowIdx = Math.floor(y / scale);
-        const bayerY = rowIdx % 4;
+      const mx = mouseRef.current.x;
+      const my = mouseRef.current.y;
 
-        for (let x = 0; x < width; x += scale) {
-          const colIdx = Math.floor(x / scale);
-          const bayerX = colIdx % 4;
+      const cols = Math.ceil(width / scale);
+      const rows = Math.ceil(h / scale);
 
-          // Multi-frequency wave synthesis mimicking reaction-diffusion / moiré waves
-          const wave1 = Math.sin(colIdx * 0.035 + t * 0.8 + Math.cos(rowIdx * 0.02 + t * 0.4) * 2.2);
-          const wave2 = Math.cos(rowIdx * 0.04 - t * 0.6 + Math.sin(colIdx * 0.03 + t * 0.5) * 1.8);
-          const wave3 = Math.sin((colIdx + rowIdx) * 0.025 + t * 0.5);
+      for (let rowIdx = 0; rowIdx < rows; rowIdx++) {
+        const y = rowIdx * scale;
+        const ny = rowIdx / rows;
+        const by = rowIdx % 6;
 
-          const dx = colIdx - mx;
-          const dy = rowIdx - my;
-          const distSq = dx * dx + dy * dy;
-          const mouseDistort = distSq < 3600 ? Math.sin(Math.sqrt(distSq) * 0.15 - t * 4) * 0.8 : 0;
+        for (let colIdx = 0; colIdx < cols; colIdx++) {
+          const x = colIdx * scale;
+          const nx = colIdx / cols;
+          const bx = colIdx % 6;
 
-          let val = (wave1 + wave2 + wave3 + mouseDistort + 3) / 6;
-          val = Math.pow(val, 2.4);
+          // Stepped ghost block fade heights along the top edge (matching reference)
+          let stepStart = 0.04;
+          let fadeSpan = 0.36;
+          if (nx < 0.28) {
+            stepStart = 0.02;
+            fadeSpan = 0.32;
+          } else if (nx < 0.54) {
+            stepStart = 0.14;
+            fadeSpan = 0.38;
+          } else if (nx < 0.72) {
+            stepStart = 0.0;
+            fadeSpan = 0.28;
+          } else {
+            stepStart = 0.08;
+            fadeSpan = 0.36;
+          }
 
-          const threshold = bayer4[bayerY][bayerX] / 16.0;
+          const fadeProgress = Math.max(0, Math.min(1, (ny - stepStart) / fadeSpan));
+          const topFade = fadeProgress * fadeProgress * (3 - 2 * fadeProgress);
 
-          if (val > threshold) {
-            for (let dy = 0; dy < scale; dy++) {
-              for (let dx = 0; dx < scale; dx++) {
-                const px = x + dx;
-                const py = y + dy;
-                if (px < width && py < h) {
-                  const idx = (py * width + px) * 4;
-                  data[idx] = 255;
-                  data[idx + 1] = 255;
-                  data[idx + 2] = 255;
-                  data[idx + 3] = 255;
-                }
-              }
+          // Soft left & right side atmospheric tapers
+          const leftFade = nx < 0.14 ? Math.max(0.05, nx / 0.14) : 1.0;
+          const rightFade = nx > 0.84 ? Math.max(0.05, (1 - nx) / 0.16) : 1.0;
+          const sideFade = Math.min(leftFade, rightFade);
+
+          // Primary diagonal sweeping white beam (upper-center-right -> lower-center)
+          const diagMain = nx * 1.15 + ny * 0.62 - 0.88 + Math.sin(t * 0.7 + ny * 2.5) * 0.02;
+          const mainBeam = Math.exp(-diagMain * diagMain * 38.0);
+
+          // Secondary upper-left dithered crest
+          const diagLeft = nx * 1.12 + ny * 0.52 - 0.33 + Math.cos(t * 0.6 + nx * 2.0) * 0.018;
+          const leftCrest = Math.exp(-diagLeft * diagLeft * 22.0) * 0.82 * (1 - ny * 0.3);
+
+          // Subtle right-side & mid diagonal cross-stitch ripples
+          const waveRipple =
+            0.16 * Math.sin((nx * 15 + ny * 9) - t * 1.1) +
+            0.10 * Math.cos((nx * 10 - ny * 12) + t * 0.8);
+
+          // Interactive mouse ripple
+          const dxM = x - mx;
+          const dyM = y - my;
+          const distSq = dxM * dxM + dyM * dyM;
+          const mouseGlow =
+            distSq < 22500
+              ? Math.exp(-distSq / 6500) * 0.35 * (0.6 + 0.4 * Math.sin(Math.sqrt(distSq) * 0.08 - t * 4))
+              : 0;
+
+          const rawHighlight = Math.max(
+            0,
+            Math.min(1, (mainBeam * 1.12 + leftCrest + Math.max(0, waveRipple) * 0.48 + mouseGlow) * (0.2 + 0.8 * topFade) * sideFade)
+          );
+
+          const threshold = (crossMatrix[by][bx] + 0.5) / 34.0;
+
+          // Dithered cobalt-blue entry from #242424
+          const blueVis = topFade * sideFade;
+          const blueDither = blueVis > threshold * 0.75 ? Math.min(1, blueVis * 1.2) : blueVis * 0.3;
+
+          let r = 8 + (0 - 8) * blueDither;
+          let g = 10 + (71 - 10) * blueDither;
+          let b = 15 + (255 - 15) * blueDither;
+
+          // White cross-stitch / solid core pixels
+          if (rawHighlight > threshold) {
+            const whiteMix = Math.min(1, (0.78 + rawHighlight * 0.22) * (0.35 + 0.65 * topFade));
+            r = r + (255 - r) * whiteMix;
+            g = g + (255 - g) * whiteMix;
+            b = b + (255 - b) * whiteMix;
+          }
+
+          for (let py = 0; py < scale; py++) {
+            const iy = y + py;
+            if (iy >= h) break;
+            for (let px = 0; px < scale; px++) {
+              const ix = x + px;
+              if (ix >= width) break;
+              const idx = (iy * width + ix) * 4;
+              data[idx] = r;
+              data[idx + 1] = g;
+              data[idx + 2] = b;
+              data[idx + 3] = 255;
             }
           }
         }
       }
 
       ctx.putImageData(imgData, 0, 0);
-
       animationFrameId = requestAnimationFrame(render);
     };
 
@@ -143,17 +199,21 @@ export default function GnosisSteppedDither({ className = '', height = 420 }) {
 
   return (
     <div
-      className={`relative w-full overflow-hidden bg-[#080A0F] ${className}`}
-      style={{
-        height: `${currentHeight}px`,
-        // Exact geometric staircase proportions: moved very slightly closer to the header text
-        clipPath: 'polygon(0% 38%, 42% 38%, 42% 22%, 63% 22%, 63% 6%, 94% 6%, 94% 13%, 100% 13%, 100% 100%, 0% 100%)',
-      }}
+      className={`relative w-full overflow-hidden bg-[#242424] ${className}`}
+      style={{ height: `${currentHeight}px` }}
     >
       <canvas
         ref={canvasRef}
-        style={{ width: '100%', height: `${currentHeight}px` }}
+        style={{ width: '100%', height: `${currentHeight}px`, imageRendering: 'pixelated' }}
         className="block"
+      />
+      {/* Silky atmospheric top, left & right-edge fade into #242424 */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(to bottom, #242424 0%, rgba(8,10,15,0.82) 14%, rgba(8,10,15,0.35) 34%, rgba(8,10,15,0) 58%), linear-gradient(to right, #242424 0%, rgba(8,10,15,0.7) 5%, rgba(8,10,15,0) 16%), linear-gradient(to left, #242424 0%, rgba(8,10,15,0.75) 6%, rgba(8,10,15,0) 18%)',
+        }}
       />
     </div>
   );

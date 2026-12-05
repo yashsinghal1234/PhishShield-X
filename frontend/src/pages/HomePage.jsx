@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import GnosisSteppedDither from '../components/GnosisSteppedDither';
+import HeroDiagonalArtwork from '../components/HeroDiagonalArtwork';
 import ThreatToCertaintyWire from '../components/ThreatToCertaintyWire';
 import LinguisticLimitsSection from '../components/LinguisticLimitsSection';
 import UniqodeBentoCollage from '../components/UniqodeBentoCollage';
@@ -15,30 +15,38 @@ export default function HomePage() {
   };
 
   return (
-    <div className="space-y-16 pb-0 font-['Plus_Jakarta_Sans'] animate-in fade-in duration-300">
-      
+    <div className="pb-0 font-['Plus_Jakarta_Sans'] animate-in fade-in duration-300">
+
       {/* =========================================================================
-          HERO SECTION: PHISHSHIELD FULL STACK THREAT INTELLIGENCE
+          HERO SECTION: SPLIT DIAGONAL EDITORIAL HERO
           ========================================================================= */}
-      <section className="relative pt-2 sm:pt-4 overflow-hidden bg-[#080A0F] text-white">
-        
-        {/* Hero Title & Subtitle - Aligned flush with the left side of the box and navbar */}
-        <div className="w-full mb-3.5 sm:mb-4.5">
-          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-[62px] font-bold tracking-tight text-white leading-[1.08] mb-2.5">
-            Multi-Modal Threat Intelligence
-          </h1>
-          <p className="text-base sm:text-xl md:text-2xl lg:text-[26px] font-normal text-[#94A3B8] tracking-tight max-w-none whitespace-normal md:whitespace-nowrap">
-            Evidential neural detection for URLs, physical QR codes, and email spoofing
-          </p>
+      <section className="relative w-screen left-1/2 -translate-x-1/2 -mt-6 bg-[#0D0D0D] text-white overflow-hidden lg:min-h-[calc(100vh-5rem)] flex flex-col justify-center">
+        <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-28 z-10">
+          <div className="max-w-lg lg:max-w-[46%]">
+            {/* Top blue accent dash */}
+            <div className="w-7 h-[2px] bg-[#3B82F6] mb-5" />
+
+            {/* 3-line stacked editorial headline */}
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[62px] font-bold tracking-[-0.03em] leading-[1.03] mb-5">
+              <span className="block text-white">Multi-Modal</span>
+              <span className="block text-white">Threat</span>
+              <span className="block text-[#A4BFFF]">Intelligence</span>
+            </h1>
+
+            {/* Subtitle */}
+            <p className="text-sm sm:text-base md:text-[17px] font-normal text-[#94A3B8] leading-relaxed max-w-md">
+              Evidential neural detection for URLs, physical QR codes, and email spoofing
+            </p>
+          </div>
         </div>
 
-        {/* The Geometric Stepped Staircase Container - Aligned flush with the text and navbar */}
-        <div className="relative w-full overflow-hidden bg-[#080A0F]">
-          <GnosisSteppedDither height={420} />
+        {/* Right-side diagonal geometric artwork */}
+        <div className="relative h-[260px] sm:h-[340px] lg:h-auto lg:absolute lg:inset-y-0 lg:right-0 lg:w-[62%]">
+          <HeroDiagonalArtwork className="h-full" style={{ aspectRatio: 'auto', height: '100%' }} />
         </div>
-
       </section>
 
+      <div className="space-y-16">
       {/* =========================================================================
           SECTION 2: ADVERSARIAL THREAT TO MATHEMATICAL CERTAINTY PROCESS WIRE
           Curated editorial artwork inspired by the iconic non-linear design graphic
@@ -63,6 +71,7 @@ export default function HomePage() {
           (Positioned directly in between the cards and the footer)
           ========================================================================= */}
       <KeyValuesAndPerformanceSection />
+      </div>
 
     </div>
   );

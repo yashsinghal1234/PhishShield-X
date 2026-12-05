@@ -93,7 +93,7 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-[#080A0F]/90 backdrop-blur-md border-b border-[#1E2533]/80 transition-colors">
+    <header className="fixed top-0 left-0 right-0 z-50 w-full bg-[#0D0D0D]/90 backdrop-blur-md border-b border-[#1E2533]/80 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         
         {/* Left: Brand Icon + Name + Dot Matrix Nav Links */}
@@ -179,7 +179,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-[#1E2533] bg-[#080A0F] px-4 py-4 space-y-2">
+        <div className="md:hidden border-b border-[#1E2533] bg-[#0D0D0D] px-4 py-4 space-y-2">
           {navLinks.map((link) => {
             const isActive =
               location.pathname === link.path ||
