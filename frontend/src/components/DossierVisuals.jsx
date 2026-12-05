@@ -1,4 +1,62 @@
-import React from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import mermaid from 'mermaid';
+
+const PIPELINE_MERMAID = `flowchart TD
+    User([User / API Request / Security Gateway]) --> Ingest{Input Modality}
+    
+    %% ----------------- URL VECTOR -----------------
+    Ingest -->|URL String| U0["[Stage 0] Pre-Flight Whitelist Triage (<1ms)"]
+    U0 -->|Top 100k Whitelist Hit| U_Safe["✅ Verdict: 100% SAFE (Whitelist Override)"]
+    U0 -->|Not Whitelisted| U1["[Stage 1] Typosquatting & Levenshtein Brand Check"]
+    U1 --> U2["[Stage 2] Dual-Branch AI Engine"]
+    
+    subgraph U_AI ["Dual-Branch AI Engine"]
+        U2A["Branch A: Deep Semantic Model\\n(Conv1D + BiGRU + Multi-Head Attention)"]
+        U2B["Branch B: 34-Feature Tabular Model\\n(Shannon Entropy, TLD, Lexical Tokens)"]
+        U2A & U2B --> U2_Ens["Ensemble Probability (P_ML)"]
+    end
+    U2 --> U_AI
+    U_AI --> U3["[Stage 3] Parallel OSINT & Continuous Trust Decay"]
+    
+    subgraph U_OSINT ["Live Threat Intelligence & Infrastructure"]
+        U3A["VirusTotal v3 REST (70+ AV Engines)"]
+        U3B["Google Safe Browsing v4 Lookup"]
+        U3C["WHOIS Saturated Logarithmic Trust Curve\\nT(d) = max_discount * ln(1+d) / ln(1+D_mature)"]
+        U3D["SSL Certificate Transparency Freshness (<3d)"]
+    end
+    U3 --> U_OSINT
+    U_OSINT --> U4["[Stage 4] Three-Tier Dynamic Conflict Resolution"]
+    
+    %% ----------------- QR VECTOR -----------------
+    Ingest -->|QR Code Image| Q0["[Stage 0] Robust Dual-Engine Decoder"]
+    
+    subgraph Q_CV ["Multi-Pipeline Computer Vision Engine"]
+        Q0A["Contrast Enhancement (CLAHE 8x8)"]
+        Q0B["White Quiet-Zone Border Padding"]
+        Q0C["Inverted Dark-Mode QR Variants"]
+        Q0D["PyZbar + OpenCV QRCodeDetectorAruco"]
+    end
+    Q0 --> Q_CV
+    Q_CV --> Q1["[Stage 1] Visual Geometry & Logo Occlusion Analysis"]
+    Q_CV --> Q2["[Stage 2] High-Risk Protocol Profiler (WIFI, UPI, SMSTO, DATA)"]
+    Q_CV --> Q3["[Stage 3] Recursive Multi-Hop URL Redirect Unroller"]
+    Q_CV --> Q4["[Stage 4] M3 Multimodal Early Fusion Neural Network"]
+    Q1 & Q2 & Q3 & Q4 --> Q_Fused["[Stage 5] Multimodal Decision Fusion Engine"]
+    
+    %% ----------------- EMAIL & PDF VECTOR -----------------
+    Ingest -->|.EML / .MSG / .PDF Document| E0["[Stage 0] Unified Ingestion Router"]
+    
+    subgraph E_Forensics ["Email & PDF Document Forensics Engine"]
+        E0 -->|Email Stream| E0A["Cryptographic Header Verification (SPF, DKIM, DMARC)"]
+        E0A --> E0B["Envelope Return-Path vs From Mismatch Detector"]
+        E0 -->|PDF Document| E0C["pypdf Stream Ingestion & Font / Object Extractor"]
+        E0C --> E0D["Embedded URI / Link Harvester & Embedded QR Detector"]
+        E0B & E0D --> E0E["Body Semantic TF-IDF NLP + Coercion Heuristics (Urgent Payroll/Tax)"]
+    end
+    E0E --> E_Fused["[Stage 3] Social Engineering Verdict Synthesis"]
+    
+    %% ----------------- UNIFIED OUTPUT -----------------
+    U4 & Q_Fused & E_Fused --> FinalOut["[Output Layer] Forensic Threat Card & JSON API Response"]`;
 
 /**
  * DossierVisuals:
@@ -7,98 +65,108 @@ import React from 'react';
  */
 
 export function ArchitectureDiagramSheet() {
+  const rawId = useId().replace(/:/g, '');
+  const [svgHtml, setSvgHtml] = useState('');
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    let active = true;
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'base',
+      securityLevel: 'loose',
+      flowchart: {
+        useMaxWidth: true,
+        htmlLabels: true,
+        curve: 'basis',
+        nodeSpacing: 26,
+        rankSpacing: 34,
+      },
+      themeVariables: {
+        primaryColor: '#DBEAFE',
+        primaryTextColor: '#0F172A',
+        primaryBorderColor: '#1D4ED8',
+        lineColor: '#334155',
+        secondaryColor: '#CCFBF1',
+        tertiaryColor: '#FEF3C7',
+        clusterBkg: '#FFFFFF',
+        clusterBorder: '#94A3B8',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+        fontSize: '12px',
+      },
+    });
+
+    mermaid
+      .render(`mermaid-pipeline-${rawId}`, PIPELINE_MERMAID)
+      .then(({ svg }) => {
+        if (active) setSvgHtml(svg);
+      })
+      .catch((err) => {
+        console.error('Mermaid render error:', err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [rawId]);
+
   return (
-    <div className="w-full rounded-xl sm:rounded-2xl bg-[#F4F1EA] text-slate-900 p-5 sm:p-6 shadow-2xl border border-black/15 space-y-4">
-      <div className="flex items-center justify-between border-b border-black/15 pb-2.5">
+    <div className="w-full rounded-xl sm:rounded-2xl bg-[#F4F1EA] text-slate-900 p-4 sm:p-5 shadow-2xl border border-black/15 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/15 pb-2">
         <div>
           <span className="font-mono text-[9px] uppercase tracking-widest text-blue-700 block">
-            FIG 1 // END-TO-END PIPELINE &amp; ARCHITECTURE
+            FIG 1 // MERMAID ARCHITECTURE FLOWCHART
           </span>
-          <h3 className="font-['Instrument_Serif'] italic text-2xl text-slate-900">
-            PhishShield-X Pipeline &amp; Quish-EDL Diagram
+          <h3 className="font-['Instrument_Serif'] italic text-xl sm:text-2xl text-slate-900">
+            PhishShield-X Detection Pipeline
           </h3>
         </div>
-        <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-black/25 bg-white/60">
-          PIPELINE + DIAGRAM
-        </span>
+
+        {/* Zoom Controls for crisp inspection */}
+        <div className="flex items-center gap-1 font-mono text-[10px]">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}
+            className="px-2 py-0.5 rounded border border-black/25 bg-white/75 hover:bg-white cursor-pointer"
+            title="Zoom Out"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            className="px-2 py-0.5 rounded border border-black/25 bg-white/75 hover:bg-white cursor-pointer"
+            title="Reset Zoom"
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.2).toFixed(1)))}
+            className="px-2 py-0.5 rounded border border-black/25 bg-white/75 hover:bg-white cursor-pointer"
+            title="Zoom In"
+          >
+            +
+          </button>
+        </div>
       </div>
 
-      {/* End-to-End Serving Pipeline Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[9.5px]">
-        <div className="rounded-lg bg-white/85 border border-slate-300 p-2">
-          <span className="text-[8.5px] text-blue-700 font-bold block">01. INGESTION</span>
-          <span className="text-slate-800">QR, URL, .EML, PDF</span>
-        </div>
-        <div className="rounded-lg bg-white/85 border border-slate-300 p-2">
-          <span className="text-[8.5px] text-teal-700 font-bold block">02. EXTRACTION</span>
-          <span className="text-slate-800">Conv2D + 34 OSINT</span>
-        </div>
-        <div className="rounded-lg bg-white/85 border border-slate-300 p-2">
-          <span className="text-[8.5px] text-indigo-700 font-bold block">03. CALIBRATION</span>
-          <span className="text-slate-800">M3 Softmax / EDL</span>
-        </div>
-        <div className="rounded-lg bg-white/85 border border-slate-300 p-2">
-          <span className="text-[8.5px] text-rose-700 font-bold block">04. TRIAGE</span>
-          <span className="text-slate-800">3-Tier + Trust T(d)</span>
-        </div>
-      </div>
-
-      <svg viewBox="0 0 500 182" className="w-full h-auto block font-mono" xmlns="http://www.w3.org/2000/svg">
-        {/* Visual Stream */}
-        <rect x="6" y="12" width="132" height="58" rx="6" fill="#DBEAFE" stroke="#1D4ED8" strokeWidth="1.4" />
-        <text x="72" y="30" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#1E3A8A">X_vis ∈ R^(64×64×1)</text>
-        <text x="72" y="44" textAnchor="middle" fontSize="7.2" fill="#1E40AF">Conv2D₁₆ → MaxPool₄ₓ₄</text>
-        <text x="72" y="57" textAnchor="middle" fontSize="7.2" fill="#1E40AF">Dense₃₂ → f_vis ∈ R³²</text>
-
-        {/* Lexical Stream */}
-        <rect x="6" y="106" width="132" height="58" rx="6" fill="#CCFBF1" stroke="#0F766E" strokeWidth="1.4" />
-        <text x="72" y="124" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#134E4A">X_lex ∈ Z^180</text>
-        <text x="72" y="138" textAnchor="middle" fontSize="7.2" fill="#115E59">Embed₃₂ → Conv1D₃₂,k=3</text>
-        <text x="72" y="151" textAnchor="middle" fontSize="7.2" fill="#115E59">Dense₃₂ → f_lex ∈ R³²</text>
-
-        {/* Concat Arrows */}
-        <path d="M138 41 L168 78" stroke="#334155" strokeWidth="1.4" fill="none" />
-        <path d="M138 135 L168 98" stroke="#334155" strokeWidth="1.4" fill="none" />
-
-        {/* Center Fusion & EDL Box (wide enough with generous padding) */}
-        <rect x="168" y="48" width="160" height="80" rx="8" fill="#0F172A" stroke="#2563EB" strokeWidth="1.8" />
-        <text x="248" y="70" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="#FFFFFF">h_fused = [f_vis || f_lex]</text>
-        <text x="248" y="85" textAnchor="middle" fontSize="7.5" fill="#93C5FD">h_fused ∈ R⁶⁴</text>
-        <text x="248" y="100" textAnchor="middle" fontSize="7.5" fill="#38BDF8">α_k = e_k + 1, S = Σ α_k</text>
-        <text x="248" y="115" textAnchor="middle" fontSize="7.8" fontWeight="700" fill="#E0F2FE">u = K / S ∈ (0, 1]</text>
-
-        {/* Arrows to 3-Tier Triage */}
-        <path d="M328 70 L362 35" stroke="#334155" strokeWidth="1.4" fill="none" />
-        <path d="M328 88 L362 88" stroke="#334155" strokeWidth="1.4" fill="none" />
-        <path d="M328 106 L362 141" stroke="#334155" strokeWidth="1.4" fill="none" />
-
-        <rect x="362" y="14" width="132" height="42" rx="6" fill="#FEE2E2" stroke="#B91C1C" strokeWidth="1.3" />
-        <text x="428" y="32" textAnchor="middle" fontSize="8" fontWeight="700" fill="#7F1D1D">TIER 1: MALICIOUS</text>
-        <text x="428" y="45" textAnchor="middle" fontSize="6.8" fill="#991B1B">p &gt; 0.74 + OSINT</text>
-
-        <rect x="362" y="67" width="132" height="42" rx="6" fill="#FEF3C7" stroke="#B45309" strokeWidth="1.3" />
-        <text x="428" y="85" textAnchor="middle" fontSize="8" fontWeight="700" fill="#78350F">TIER 2: FIREWALL</text>
-        <text x="428" y="98" textAnchor="middle" fontSize="6.8" fill="#92400E">0.40–0.74 / OOD u_OOD</text>
-
-        <rect x="362" y="120" width="132" height="42" rx="6" fill="#DCFCE7" stroke="#15803D" strokeWidth="1.3" />
-        <text x="428" y="138" textAnchor="middle" fontSize="8" fontWeight="700" fill="#14532D">TIER 3: BENIGN</text>
-        <text x="428" y="151" textAnchor="middle" fontSize="6.8" fill="#166534">d ≥ 180d · Zero ML Bias</text>
-      </svg>
-
-      {/* Responsive HTML Remedies Box (never overflows) */}
-      <div className="rounded-xl bg-slate-200/80 border border-slate-400/70 p-3.5 text-[10.5px] font-mono space-y-1.5 text-slate-800 leading-relaxed">
-        <div className="font-bold text-slate-950 text-[10px] tracking-wider uppercase text-center border-b border-black/10 pb-1.5">
-          Architectural Remedies for Open-Set Evidence Leakage
-        </div>
-        <p className="text-blue-900">
-          <strong>1. Outlier Exposure (OE):</strong> KL[Dir(α) || Dir(1)] on D_out → 3.56× OOD elevation (u_OOD = 0.8125)
-        </p>
-        <p className="text-teal-900">
-          <strong>2. Cosine-Normalized Head:</strong> e_k = γ·ReLU(cos(h, w_k) − m) → 3.80× OOD elevation (u_OOD = 0.8742)
-        </p>
-        <p className="text-slate-600 text-[10px]">
-          <strong>Continuous Trust Decay:</strong> T(d) = Δ_max · ln(1+d) / ln(1+D_mature), Δ_max = 0.45, D_mature = 365d
-        </p>
+      {/* Rendered Mermaid Flowchart */}
+      <div className="w-full rounded-xl bg-white/85 border border-black/15 p-3 overflow-auto max-h-[580px]">
+        {svgHtml ? (
+          <div
+            className="origin-top-left transition-transform duration-150"
+            style={{
+              transform: `scale(${zoom})`,
+              width: `${100 / zoom}%`,
+            }}
+            dangerouslySetInnerHTML={{ __html: svgHtml }}
+          />
+        ) : (
+          <div className="py-12 text-center font-mono text-xs text-slate-500">
+            Rendering Mermaid pipeline flowchart...
+          </div>
+        )}
       </div>
     </div>
   );

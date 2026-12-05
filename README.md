@@ -108,8 +108,10 @@ flowchart TD
 * **Stateless Zero-Disk Backend**: Operates in 100% in-memory processing mode without accumulating local SQLite database rows, preventing cloud disk exhaustion on free tiers.
 * **24/7 Keep-Alive Automation**: Features a dedicated GitHub Actions cron heartbeat ([`.github/workflows/keep_alive.yml`](.github/workflows/keep_alive.yml)) that pings the lightweight `/health` endpoint every 10 minutes to prevent container sleep.
 
-### 4. 📬 Direct Security Inquiries & Contact Modal
-* Integrated modal dialog providing direct communication channels, GitHub repository links, source code access, and pre-formatted mail client (`mailto`) routing to the research maintainers.
+### 4. 📬 Direct Security Inquiries, Legal Pages & Interactive Dossier (`/docs`)
+* **Archival Dossier & Embedded IEEE Paper**: Interactive multi-tab specification folder (`/docs`) featuring the full 5-page **Quish-EDL** IEEE manuscript (`?tab=paper`), live **Mermaid.js** 3-vector pipeline flowchart with zoom controls, and empirical benchmark charts & tables (Tables I–VI).
+* **Real-Time Footer Telemetry & Direct Extension Download**: Live `/health` engine status indicator, real persisted scan counter (`Threats Evaluated`), one-click `phishshield-extension.zip` download, and dedicated **Terms of Use** (`/terms`) and **Privacy Policy** (`/privacy`) pages.
+* **Contact Modal**: Direct communication channels, GitHub repository links, and `mailto` routing to `singhalyash307@gmail.com`.
 
 ---
 
@@ -144,7 +146,7 @@ Evaluated across a full **5-Fold Stratified Cross-Validation Protocol** with str
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend UI** | React 19, Vite, Tailwind CSS, Lucide Icons, Recharts, Swiss Editorial Aesthetics |
+| **Frontend UI** | React 19, Vite, Tailwind CSS, Mermaid.js, Lucide Icons, Recharts, Editorial Dark (`#0D0D0D`) |
 | **Backend API** | FastAPI, Python 3.11, Uvicorn, SQLAlchemy |
 | **Document Processing** | `pypdf`, Python `email` package, RFC 822 MIME parsers |
 | **Deep Learning** | TensorFlow 2.15+, Keras 3, Evidential Dirichlet Custom Loss Layers |
@@ -190,7 +192,7 @@ npm install
 npm run dev
 ```
 
-The web interface will be accessible at `http://localhost:5173`.
+The web interface will be accessible at `http://127.0.0.1:3000`.
 
 ---
 
