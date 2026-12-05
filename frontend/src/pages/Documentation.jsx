@@ -1,6 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  ArchitectureDiagramSheet,
+  BenchmarkChartAndTableSheet,
+  FamilyUncertaintySheet,
+  MultiSeedAndFactorialSheet,
+} from '../components/DossierVisuals';
+import ResearchPaperPages from '../components/ResearchPaperPages';
+import {
   ExternalLink,
   Copy,
   Check,
@@ -20,10 +27,10 @@ import {
 export default function Documentation() {
   const [searchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const validTabs = ['edl', 'quishing', 'lexical', 'api'];
+  const validTabs = ['edl', 'quishing', 'lexical', 'api', 'paper'];
   const [activeTab, setActiveTab] = useState(
     validTabs.includes(tabParam) ? tabParam : 'edl'
-  ); // 'edl' | 'quishing' | 'lexical' | 'api'
+  ); // 'edl' | 'quishing' | 'lexical' | 'api' | 'paper'
 
   useEffect(() => {
     if (tabParam && validTabs.includes(tabParam)) {
@@ -48,10 +55,23 @@ export default function Documentation() {
     edl: 4,
     quishing: 3,
     lexical: 3,
-    api: 3
+    api: 3,
+    paper: 5
   };
 
   const maxPages = tabMaxPages[activeTab] || 3;
+
+  // Determine if the active tab/page has an attached diagram, chart, or table for the left flap
+  const leftVisual =
+    (activeTab === 'paper' && currentPage === 1) || (activeTab === 'edl' && currentPage === 2)
+      ? 'architecture'
+      : (activeTab === 'paper' && currentPage === 2) || (activeTab === 'edl' && currentPage === 4)
+        ? 'benchmark'
+        : (activeTab === 'paper' && currentPage === 3) || (activeTab === 'quishing' && currentPage === 2)
+          ? 'family'
+          : activeTab === 'paper' && currentPage === 4
+            ? 'multiseed'
+            : null;
 
   const changePage = (pageNum) => {
     if (pageNum === currentPage || pageNum < 1 || pageNum > maxPages) return;
@@ -214,12 +234,20 @@ export default function Documentation() {
       color: 'bg-[#4F46E5]', // Indigo Tab
       hoverColor: 'hover:bg-[#4338CA]',
       category: 'Client Schemas'
+    },
+    {
+      id: 'paper',
+      label: 'Research Paper',
+      fileNo: 'File #05',
+      color: 'bg-[#0284C7]', // Sky Blue Tab
+      hoverColor: 'hover:bg-[#0369A1]',
+      category: 'Quish-EDL Paper & Figures'
     }
   ];
 
   return (
     <div className="w-full min-h-screen bg-[#07090E] text-white font-['Plus_Jakarta_Sans'] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-6 sm:py-10 select-none">
-      
+
       {/* =========================================================================
           HERO TITLE & METADATA (Fragment 17B / System Architecture)
           Directly under Navbar - clean editorial presentation
@@ -234,46 +262,6 @@ export default function Documentation() {
               Fragment 17B
             </h1>
           </div>
-
-          {/* Right Metadata Block with API links */}
-          <div className="md:text-right space-y-2 font-mono text-xs text-white/50 max-w-sm">
-            <div className="flex md:justify-end items-center gap-2 mb-2">
-              <a
-                href="http://localhost:8000/docs"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-colors text-[11px]"
-              >
-                <Terminal size={11} />
-                <span>FastAPI Docs</span>
-                <ExternalLink size={9} className="opacity-50" />
-              </a>
-              <a
-                href="http://localhost:8000/redoc"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-colors text-[11px]"
-              >
-                <FileText size={11} />
-                <span>ReDoc</span>
-                <ExternalLink size={9} className="opacity-50" />
-              </a>
-              <div className="flex items-center gap-1 ml-1 border-l border-white/10 pl-2">
-                <span className="inline-block w-4 h-4 rounded border border-white/30 text-[9px] text-center leading-4 text-white/70">
-                  ⊞
-                </span>
-                <span className="inline-block w-4 h-4 rounded border border-white/10 text-[9px] text-center leading-4 text-white/40">
-                  ⊟
-                </span>
-              </div>
-            </div>
-            <p className="leading-snug">
-              Multimodal Evidential Phishing Defense Architecture & Epistemic Telemetry.
-            </p>
-            <p className="text-white/80 font-medium">
-              PhishShield-X v2.4 // Production Kernel
-            </p>
-          </div>
         </div>
       </div>
 
@@ -283,7 +271,7 @@ export default function Documentation() {
           Right Flap: Main Documentation Page (White Punched Ledger with Math & Specs)
           ========================================================================= */}
       <div className="max-w-[1520px] mx-auto relative pb-20 pr-0 lg:pr-16">
-        
+
         {/* Mobile Dossier Horizontal Tabs (< lg) */}
         <div className="flex lg:hidden overflow-x-auto pb-3 gap-2 no-scrollbar mb-2 px-1">
           {dossierTabs.map((tab) => {
@@ -296,9 +284,8 @@ export default function Documentation() {
                   setCurrentPage(1);
                   bringToFront('main');
                 }}
-                className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl text-white font-mono text-xs uppercase shadow-md transition-all cursor-pointer ${tab.color} ${tab.hoverColor} ${
-                  isCurrent ? 'ring-2 ring-white font-bold opacity-100 scale-[1.02]' : 'opacity-80'
-                }`}
+                className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl text-white font-mono text-xs uppercase shadow-md transition-all cursor-pointer ${tab.color} ${tab.hoverColor} ${isCurrent ? 'ring-2 ring-white font-bold opacity-100 scale-[1.02]' : 'opacity-80'
+                  }`}
               >
                 <span className="font-['Silkscreen'] text-[9px] tracking-wider">{tab.fileNo}</span>
                 <span className="text-[11px] font-sans font-medium">{tab.label}</span>
@@ -312,22 +299,20 @@ export default function Documentation() {
           <button
             type="button"
             onClick={() => setMobileFlap('spec')}
-            className={`flex-1 py-2 px-2 rounded-lg text-center font-bold transition-all cursor-pointer ${
-              mobileFlap === 'spec'
-                ? 'bg-white text-slate-900 shadow-md'
-                : 'text-white/80 hover:text-white'
-            }`}
+            className={`flex-1 py-2 px-2 rounded-lg text-center font-bold transition-all cursor-pointer ${mobileFlap === 'spec'
+              ? 'bg-white text-slate-900 shadow-md'
+              : 'text-white/80 hover:text-white'
+              }`}
           >
             📋 Specification (File 0{activeTab === 'edl' ? '1' : activeTab === 'quishing' ? '2' : activeTab === 'lexical' ? '3' : '4'})
           </button>
           <button
             type="button"
             onClick={() => setMobileFlap('evidence')}
-            className={`flex-1 py-2 px-2 rounded-lg text-center font-bold transition-all cursor-pointer ${
-              mobileFlap === 'evidence'
-                ? 'bg-[#F8A5B2] text-slate-900 shadow-md'
-                : 'text-white/80 hover:text-white'
-            }`}
+            className={`flex-1 py-2 px-2 rounded-lg text-center font-bold transition-all cursor-pointer ${mobileFlap === 'evidence'
+              ? 'bg-[#F8A5B2] text-slate-900 shadow-md'
+              : 'text-white/80 hover:text-white'
+              }`}
           >
             📑 Evidence Slips (2)
           </button>
@@ -335,7 +320,7 @@ export default function Documentation() {
 
         {/* Main Blue Folder Container */}
         <div className="relative rounded-[24px] sm:rounded-[36px] bg-[#1053F3] p-4 sm:p-7 lg:p-9 shadow-2xl min-h-[820px] border border-blue-400/25">
-          
+
           {/* Subtle archival linen texture overlay */}
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FFFFFF_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none rounded-[24px] sm:rounded-[36px]" />
 
@@ -348,29 +333,38 @@ export default function Documentation() {
           {/* -------------------------------------------------------------------
               SIDE FILE TABS (Sticking outwards past the right edge of the folder - DESKTOP ONLY)
               ------------------------------------------------------------------- */}
-          <div className="hidden lg:flex absolute -right-11 sm:-right-12 top-12 sm:top-18 flex-col gap-3 z-30">
+          <div className="hidden lg:flex absolute -right-10 sm:-right-11 top-12 sm:top-18 flex-col gap-3 z-30">
             {dossierTabs.map((tab) => {
               const isCurrent = activeTab === tab.id;
               return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setCurrentPage(1);
-                    bringToFront('main');
-                  }}
-                  className={`relative flex items-center justify-center py-5 px-1.5 rounded-r-xl text-white font-mono uppercase tracking-wider shadow-2xl transition-all cursor-pointer ${tab.color} ${tab.hoverColor} ${
-                    isCurrent
-                      ? 'w-11 sm:w-13 translate-x-1 ring-2 ring-white/60 font-bold opacity-100 shadow-blue-950/60'
-                      : 'w-9 sm:w-11 opacity-85 hover:opacity-100 hover:translate-x-1'
-                  }`}
-                  style={{ writingMode: 'vertical-rl' }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-['Silkscreen'] text-[9px] tracking-widest">{tab.fileNo}</span>
-                    <span className="text-[11px] font-sans font-medium tracking-normal">{tab.label}</span>
+                <div key={tab.id} className="relative group">
+                  <button
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setCurrentPage(1);
+                      bringToFront('main');
+                    }}
+                    className={`relative flex items-center justify-center py-4 px-1.5 rounded-r-xl text-white font-sans uppercase tracking-wider shadow-2xl cursor-pointer ${tab.color} ${tab.hoverColor} ${isCurrent
+                      ? 'w-10 sm:w-11 translate-x-1 ring-2 ring-white/60 font-bold opacity-100 shadow-blue-950/60'
+                      : 'w-9 sm:w-10 opacity-85 hover:opacity-100'
+                      }`}
+                    style={{ writingMode: 'vertical-rl' }}
+                  >
+                    <span className="text-[10.5px] font-medium tracking-wide whitespace-nowrap">
+                      {tab.label}
+                    </span>
+                  </button>
+
+                  {/* Hover Info Tooltip */}
+                  <div className="pointer-events-none opacity-0 group-hover:opacity-100 absolute right-full top-1/2 -translate-y-1/2 mr-3 w-52 rounded-xl bg-[#0D0D0D]/95 border border-white/15 px-3.5 py-2.5 shadow-2xl backdrop-blur-md z-50">
+                    <div className="text-xs font-bold text-white leading-snug">
+                      {tab.label}
+                    </div>
+                    <div className="text-[11px] font-mono text-[#93C5FD] mt-0.5">
+                      {tab.category}
+                    </div>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -379,152 +373,160 @@ export default function Documentation() {
               TWO-PAGE SPREAD GRID (Left: Small Artifacts / Right: Main Page)
               ------------------------------------------------------------------- */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 relative z-20 items-stretch">
-            
+
             {/* =================================================================
                 LEFT FLAP: SMALL EVIDENCE ARTIFACTS
                 Top: Pink Excerpt A (Security Advisory Bulletin)
                 Bottom: Yellow Torn Audit Slip (Forensic Chain-of-Custody)
                 ================================================================= */}
-            <div className={`flex-col justify-between gap-6 relative min-h-[660px] lg:min-h-[680px] ${
-              mobileFlap === 'evidence' ? 'flex' : 'hidden lg:flex'
-            }`}>
-              
-              {/* SHEET 2: PINK EXCERPT SHEET ("Excerpt A" / Threat Bulletin) */}
-              <div
-                onMouseDown={(e) => handleMouseDown('excerpt', e)}
-                onTouchStart={(e) => handleTouchStart('excerpt', e)}
-                onClick={() => bringToFront('excerpt')}
-                style={{
-                  transform: `translate3d(${positions.excerpt.x}px, ${positions.excerpt.y}px, 0)`,
-                  zIndex: getZIndex('excerpt'),
-                  touchAction: 'none'
-                }}
-                className={`relative w-full rounded-xl sm:rounded-2xl bg-[#F8A5B2] text-slate-900 p-6 sm:p-7 shadow-2xl border border-black/15 cursor-grab active:cursor-grabbing select-none ${
-                  draggingSheet === 'excerpt'
-                    ? 'transition-none ring-4 ring-black/15 shadow-2xl'
-                    : 'transition-transform duration-200 hover:-translate-y-1'
-                }`}
-              >
-                {/* Boxed stamp on pink sheet */}
-                <div className="flex items-center justify-between mb-3 pb-2 border-b border-black/15">
-                  <div>
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-slate-700 block">
-                      SECURITY ADVISORY // CRITICAL BULLETIN
-                    </span>
-                    <h3 className="font-['Instrument_Serif'] italic text-2xl sm:text-3xl text-slate-900">
-                      Adversarial Zero-Day Intercept
-                    </h3>
-                  </div>
-                  <div className="border border-black/30 px-2 py-0.5 rounded font-mono text-[10px] uppercase font-semibold bg-white/40">
-                    Bulletin #0027-A
-                  </div>
-                </div>
+            <div className={`flex-col justify-between gap-6 relative min-h-[660px] lg:min-h-[680px] ${mobileFlap === 'evidence' ? 'flex' : 'hidden lg:flex'
+              }`}>
+              {leftVisual === 'architecture' ? (
+                <ArchitectureDiagramSheet />
+              ) : leftVisual === 'benchmark' ? (
+                <BenchmarkChartAndTableSheet />
+              ) : leftVisual === 'family' ? (
+                <FamilyUncertaintySheet />
+              ) : leftVisual === 'multiseed' ? (
+                <MultiSeedAndFactorialSheet />
+              ) : (
+                <>
+                  {/* SHEET 2: PINK EXCERPT SHEET ("Excerpt A" / Threat Bulletin) */}
+                  <div
+                    onMouseDown={(e) => handleMouseDown('excerpt', e)}
+                    onTouchStart={(e) => handleTouchStart('excerpt', e)}
+                    onClick={() => bringToFront('excerpt')}
+                    style={{
+                      transform: `translate3d(${positions.excerpt.x}px, ${positions.excerpt.y}px, 0)`,
+                      zIndex: getZIndex('excerpt'),
+                      touchAction: 'none'
+                    }}
+                    className={`relative w-full rounded-xl sm:rounded-2xl bg-[#F8A5B2] text-slate-900 p-6 sm:p-7 shadow-2xl border border-black/15 cursor-grab active:cursor-grabbing select-none ${draggingSheet === 'excerpt'
+                      ? 'transition-none ring-4 ring-black/15 shadow-2xl'
+                      : 'transition-transform duration-200 hover:-translate-y-1'
+                      }`}
+                  >
+                    {/* Boxed stamp on pink sheet */}
+                    <div className="flex items-center justify-between mb-3 pb-2 border-b border-black/15">
+                      <div>
+                        <span className="font-mono text-[9px] uppercase tracking-widest text-slate-700 block">
+                          SECURITY ADVISORY // CRITICAL BULLETIN
+                        </span>
+                        <h3 className="font-['Instrument_Serif'] italic text-2xl sm:text-3xl text-slate-900">
+                          Adversarial Zero-Day Intercept
+                        </h3>
+                      </div>
+                      <div className="border border-black/30 px-2 py-0.5 rounded font-mono text-[10px] uppercase font-semibold bg-white/40">
+                        Bulletin #0027-A
+                      </div>
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs font-serif leading-relaxed text-slate-800">
-                  <p>
-                    Adversarial campaign telemetry demonstrates widespread adoption of multi-stage homoglyph domain generation (DGA) coupled with recursive shortener redirects. Perpetrators deploy compromised Cloudflare free-tier TLS certificates to mask fraudulent landing portals.
-                  </p>
-                  <div className="space-y-2 font-mono text-[10.5px] text-slate-700">
-                    <p>
-                      PhishShield Evidential Arbitration intercepted payload cluster 0027-A. Epistemic uncertainty evaluated at u = 0.42 (exceeding detonation gate u ≥ 0.35), triggering automated headless DOM capture and sinkhole quarantine.
-                    </p>
-                    <div className="pt-2 flex items-center justify-between text-[9.5px] border-t border-black/10 text-slate-700 font-semibold">
-                      <span>CASE: PSX-2026-0027A</span>
-                      <span>VERDICT: MALICIOUS</span>
-                      <span className="text-red-700">SEV: CRITICAL</span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs font-serif leading-relaxed text-slate-800">
+                      <p>
+                        Adversarial campaign telemetry demonstrates widespread adoption of multi-stage homoglyph domain generation (DGA) coupled with recursive shortener redirects. Perpetrators deploy compromised Cloudflare free-tier TLS certificates to mask fraudulent landing portals.
+                      </p>
+                      <div className="space-y-2 font-mono text-[10.5px] text-slate-700">
+                        <p>
+                          PhishShield Evidential Arbitration intercepted payload cluster 0027-A. Epistemic uncertainty evaluated at u = 0.42 (exceeding detonation gate u ≥ 0.35), triggering automated headless DOM capture and sinkhole quarantine.
+                        </p>
+                        <div className="pt-2 flex items-center justify-between text-[9.5px] border-t border-black/10 text-slate-700 font-semibold">
+                          <span>CASE: PSX-2026-0027A</span>
+                          <span>VERDICT: MALICIOUS</span>
+                          <span className="text-red-700">SEV: CRITICAL</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Authentic Circular Stamp on Pink Paper */}
+                    <div className="absolute right-5 bottom-3.5 flex items-center gap-2 pointer-events-none opacity-85">
+                      <div className="text-right">
+                        <span className="block text-[8px] font-mono uppercase tracking-widest text-slate-700">KERNEL VERIFIED</span>
+                      </div>
+                      <div className="w-8 h-8 rounded-full border-2 border-dashed border-red-700 flex items-center justify-center font-['Instrument_Serif'] italic text-[11px] text-red-900">
+                        SEC
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Authentic Circular Stamp on Pink Paper */}
-                <div className="absolute right-5 bottom-3.5 flex items-center gap-2 pointer-events-none opacity-85">
-                  <div className="text-right">
-                    <span className="block text-[8px] font-mono uppercase tracking-widest text-slate-700">KERNEL VERIFIED</span>
-                  </div>
-                  <div className="w-8 h-8 rounded-full border-2 border-dashed border-red-700 flex items-center justify-center font-['Instrument_Serif'] italic text-[11px] text-red-900">
-                    SEC
-                  </div>
-                </div>
-              </div>
+                  {/* SHEET 3: YELLOW PINNED TORN RECEIPT ("RECEIPT" SLIP) */}
+                  <div
+                    onMouseDown={(e) => handleMouseDown('receipt', e)}
+                    onTouchStart={(e) => handleTouchStart('receipt', e)}
+                    onClick={() => bringToFront('receipt')}
+                    style={{
+                      transform: `translate3d(${positions.receipt.x}px, ${positions.receipt.y}px, 0)`,
+                      zIndex: getZIndex('receipt'),
+                      // Jagged torn receipt bottom edge styling
+                      clipPath: 'polygon(0% 0%, 100% 0%, 100% 96%, 95% 100%, 90% 96%, 85% 100%, 80% 96%, 75% 100%, 70% 96%, 65% 100%, 60% 96%, 55% 100%, 50% 96%, 45% 100%, 40% 96%, 35% 100%, 30% 96%, 25% 100%, 20% 96%, 15% 100%, 10% 96%, 5% 100%, 0% 96%)',
+                      touchAction: 'none'
+                    }}
+                    className={`relative ml-1 sm:ml-4 -rotate-1 w-64 sm:w-76 rounded-t-lg bg-[#FEF08A] text-slate-900 p-4.5 shadow-2xl border border-black/20 cursor-grab active:cursor-grabbing select-none ${draggingSheet === 'receipt'
+                      ? 'transition-none ring-4 ring-amber-400/40 shadow-2xl'
+                      : 'transition-transform duration-200 hover:-translate-y-1'
+                      }`}
+                  >
+                    {/* Realistic Silver Paperclip SVG Pinning the Receipt */}
+                    <div className="absolute -top-4 right-6 w-5 h-12 pointer-events-none z-50">
+                      <svg viewBox="0 0 24 50" fill="none" className="w-full h-full drop-shadow-md">
+                        <path
+                          d="M 6 12 V 38 C 6 44, 18 44, 18 38 V 8 C 18 3, 10 3, 10 8 V 32 C 10 35, 14 35, 14 32 V 14"
+                          stroke="#475569"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M 6 12 V 38 C 6 44, 18 44, 18 38 V 8 C 18 3, 10 3, 10 8 V 32 C 10 35, 14 35, 14 32 V 14"
+                          stroke="#E2E8F0"
+                          strokeWidth="1.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
 
-              {/* SHEET 3: YELLOW PINNED TORN RECEIPT ("RECEIPT" SLIP) */}
-              <div
-                onMouseDown={(e) => handleMouseDown('receipt', e)}
-                onTouchStart={(e) => handleTouchStart('receipt', e)}
-                onClick={() => bringToFront('receipt')}
-                style={{
-                  transform: `translate3d(${positions.receipt.x}px, ${positions.receipt.y}px, 0)`,
-                  zIndex: getZIndex('receipt'),
-                  // Jagged torn receipt bottom edge styling
-                  clipPath: 'polygon(0% 0%, 100% 0%, 100% 96%, 95% 100%, 90% 96%, 85% 100%, 80% 96%, 75% 100%, 70% 96%, 65% 100%, 60% 96%, 55% 100%, 50% 96%, 45% 100%, 40% 96%, 35% 100%, 30% 96%, 25% 100%, 20% 96%, 15% 100%, 10% 96%, 5% 100%, 0% 96%)',
-                  touchAction: 'none'
-                }}
-                className={`relative ml-1 sm:ml-4 -rotate-1 w-64 sm:w-76 rounded-t-lg bg-[#FEF08A] text-slate-900 p-4.5 shadow-2xl border border-black/20 cursor-grab active:cursor-grabbing select-none ${
-                  draggingSheet === 'receipt'
-                    ? 'transition-none ring-4 ring-amber-400/40 shadow-2xl'
-                    : 'transition-transform duration-200 hover:-translate-y-1'
-                }`}
-              >
-                {/* Realistic Silver Paperclip SVG Pinning the Receipt */}
-                <div className="absolute -top-4 right-6 w-5 h-12 pointer-events-none z-50">
-                  <svg viewBox="0 0 24 50" fill="none" className="w-full h-full drop-shadow-md">
-                    <path
-                      d="M 6 12 V 38 C 6 44, 18 44, 18 38 V 8 C 18 3, 10 3, 10 8 V 32 C 10 35, 14 35, 14 32 V 14"
-                      stroke="#475569"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M 6 12 V 38 C 6 44, 18 44, 18 38 V 8 C 18 3, 10 3, 10 8 V 32 C 10 35, 14 35, 14 32 V 14"
-                      stroke="#E2E8F0"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
+                    {/* Receipt Header */}
+                    <div className="text-center border-b border-black/15 pb-2 mb-2.5">
+                      <span className="font-['Silkscreen'] text-[9px] uppercase tracking-widest text-slate-600 block">
+                        PHISHSHIELD // CHAIN OF CUSTODY
+                      </span>
+                      <h4 className="font-mono text-lg font-extrabold tracking-widest text-slate-900 uppercase">
+                        FORENSIC AUDIT
+                      </h4>
+                    </div>
 
-                {/* Receipt Header */}
-                <div className="text-center border-b border-black/15 pb-2 mb-2.5">
-                  <span className="font-['Silkscreen'] text-[9px] uppercase tracking-widest text-slate-600 block">
-                    PHISHSHIELD // CHAIN OF CUSTODY
-                  </span>
-                  <h4 className="font-mono text-lg font-extrabold tracking-widest text-slate-900 uppercase">
-                    FORENSIC AUDIT
-                  </h4>
-                </div>
+                    {/* Receipt Forensic Key-Values */}
+                    <div className="space-y-1.5 font-mono text-[10px] text-slate-800 leading-tight">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">SENSOR:</span>
+                        <span className="font-bold">Autonomous Daemon #04</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">TIMESTAMP:</span>
+                        <span>Nov 02, 2026 // 20:45 UTC</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">ENGINE:</span>
+                        <span>M³ Multimodal Early Fusion</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">VERDICT:</span>
+                        <span className="font-bold text-red-700">0027-A MALICIOUS (OOD)</span>
+                      </div>
+                    </div>
 
-                {/* Receipt Forensic Key-Values */}
-                <div className="space-y-1.5 font-mono text-[10px] text-slate-800 leading-tight">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">SENSOR:</span>
-                    <span className="font-bold">Autonomous Daemon #04</span>
+                    {/* Signature Box */}
+                    <div className="mt-3.5 pt-2 border-t border-black/15 flex flex-col items-center">
+                      <div className="w-full border border-black/30 rounded p-1.5 bg-amber-100/60 flex items-center justify-center">
+                        <span className="font-['Instrument_Serif'] italic text-sm tracking-widest text-slate-800 font-semibold">
+                          PhishShield Security Kernel
+                        </span>
+                      </div>
+                      <span className="text-[8px] font-mono text-slate-500 uppercase mt-0.5">Automated Cryptographic Seal</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">TIMESTAMP:</span>
-                    <span>Nov 02, 2026 // 20:45 UTC</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">ENGINE:</span>
-                    <span>M³ Multimodal Early Fusion</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">VERDICT:</span>
-                    <span className="font-bold text-red-700">0027-A MALICIOUS (OOD)</span>
-                  </div>
-                </div>
-
-                {/* Signature Box */}
-                <div className="mt-3.5 pt-2 border-t border-black/15 flex flex-col items-center">
-                  <div className="w-full border border-black/30 rounded p-1.5 bg-amber-100/60 flex items-center justify-center">
-                    <span className="font-['Instrument_Serif'] italic text-sm tracking-widest text-slate-800 font-semibold">
-                      PhishShield Security Kernel
-                    </span>
-                  </div>
-                  <span className="text-[8px] font-mono text-slate-500 uppercase mt-0.5">Automated Cryptographic Seal</span>
-                </div>
-              </div>
+                </>
+              )}
 
             </div>
 
@@ -532,9 +534,8 @@ export default function Documentation() {
                 RIGHT FLAP: PRIMARY WHITE DOSSIER PAGE (PAGINATED SPREAD)
                 Exact same height as left flap, interactive multi-page folding
                 ================================================================= */}
-            <div className={`relative min-h-[660px] lg:min-h-[680px] flex flex-col ${
-              mobileFlap === 'spec' ? 'flex' : 'hidden lg:flex'
-            }`}>
+            <div className={`relative min-h-[660px] lg:min-h-[680px] flex flex-col ${mobileFlap === 'spec' ? 'flex' : 'hidden lg:flex'
+              }`}>
               <div
                 onMouseDown={(e) => handleMouseDown('main', e)}
                 onTouchStart={(e) => handleTouchStart('main', e)}
@@ -544,26 +545,15 @@ export default function Documentation() {
                   zIndex: getZIndex('main'),
                   touchAction: 'none'
                 }}
-                className={`relative rounded-xl sm:rounded-2xl bg-[#FAF9F5] text-[#1A1A1A] p-4 sm:p-7 lg:p-8 shadow-2xl border border-black/10 select-none cursor-grab active:cursor-grabbing min-h-[660px] lg:min-h-[680px] flex flex-col justify-between ${
-                  draggingSheet === 'main' ? 'transition-none ring-4 ring-black/15 shadow-2xl' : 'transition-transform duration-200'
-                }`}
+                className={`relative rounded-xl sm:rounded-2xl bg-[#FAF9F5] text-[#1A1A1A] p-4 sm:p-7 lg:p-8 shadow-2xl border border-black/10 select-none cursor-grab active:cursor-grabbing min-h-[660px] lg:min-h-[680px] flex flex-col justify-between ${draggingSheet === 'main' ? 'transition-none ring-4 ring-black/15 shadow-2xl' : 'transition-transform duration-200'
+                  }`}
               >
-                
+
                 {/* 5 Binder Punch Holes along the Left Margin */}
                 <div className="absolute left-2 sm:left-4 top-8 bottom-8 flex flex-col justify-between pointer-events-none">
                   {[...Array(5)].map((_, i) => (
                     <div key={i} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5 rounded-full bg-[#1053F3] shadow-inner border border-black/25" />
                   ))}
-                </div>
-
-                {/* Vertical Edge Barcode & Reference Tag */}
-                <div className="hidden sm:flex absolute right-3 sm:right-5 top-20 bottom-20 items-center pointer-events-none opacity-40">
-                  <span
-                    className="font-mono text-[9px] tracking-[0.25em] text-black"
-                    style={{ writingMode: 'vertical-rl' }}
-                  >
-                    PHISHSHIELD-X // SPECIFICATION DOSSIER // ARCHIVE
-                  </span>
                 </div>
 
                 {/* Top Section: Header inside White Sheet */}
@@ -576,44 +566,42 @@ export default function Documentation() {
                       <h2 className="font-['Instrument_Serif'] italic text-xl sm:text-2xl md:text-3xl text-slate-900 leading-tight">
                         {activeTab === 'edl' && (
                           currentPage === 1 ? 'Evidential Deep Learning' :
-                          currentPage === 2 ? 'Dynamic Routing & Detonation' :
-                          currentPage === 3 ? 'Bayes Loss & Regularization' :
-                          'Empirical Calibration Benchmarks'
+                            currentPage === 2 ? 'Dynamic Routing & Detonation' :
+                              currentPage === 3 ? 'Bayes Loss & Regularization' :
+                                'Empirical Calibration Benchmarks'
                         )}
                         {activeTab === 'quishing' && (
                           currentPage === 1 ? 'Symbology Ingestion Pipeline' :
-                          currentPage === 2 ? 'ViT Patch Attention & Decal Tampering' :
-                          'Multi-Hop Redirect Unfolding & Fusion'
+                            currentPage === 2 ? 'ViT Patch Attention & Decal Tampering' :
+                              'Multi-Hop Redirect Unfolding & Fusion'
                         )}
                         {activeTab === 'lexical' && (
                           currentPage === 1 ? '34-Dim Lexical Acoustics & Entropy' :
-                          currentPage === 2 ? 'Infrastructure & ASN Profiling' :
-                          'Cryptographic TLS & Homoglyph Defense'
+                            currentPage === 2 ? 'Infrastructure & ASN Profiling' :
+                              'Cryptographic TLS & Homoglyph Defense'
                         )}
                         {activeTab === 'api' && (
                           currentPage === 1 ? 'URL Threat Detection API' :
-                          currentPage === 2 ? 'Multimodal Barcode & Email Endpoints' :
-                          'Headless Detonation & Telemetry Streaming'
+                            currentPage === 2 ? 'Multimodal Barcode & Email Endpoints' :
+                              'Headless Detonation & Telemetry Streaming'
+                        )}
+                        {activeTab === 'paper' && (
+                          currentPage === 1 ? 'Quish-EDL: Multimodal Visual-Lexical Architecture' :
+                            currentPage === 2 ? 'Theoretical Formulation & Cross-Dataset Results' :
+                              currentPage === 3 ? 'Empirical Calibration & Zero-Day Evidence Leakage' :
+                                currentPage === 4 ? 'Production 3-Tier Active Learning & Trust Decay' :
+                                  'Open Science, Conclusion & IEEE References'
                         )}
                       </h2>
-                    </div>
-
-                    {/* Boxed Stamp with File & Page */}
-                    <div className="border border-slate-400 px-2.5 py-1 rounded font-mono text-[10.5px] uppercase tracking-wider text-slate-800 font-semibold bg-white/70 shadow-xs">
-                      {activeTab === 'edl' && `File #01 // P.0${currentPage}`}
-                      {activeTab === 'quishing' && `File #02 // P.0${currentPage}`}
-                      {activeTab === 'lexical' && `File #03 // P.0${currentPage}`}
-                      {activeTab === 'api' && `File #04 // P.0${currentPage}`}
                     </div>
                   </div>
 
                   {/* Document Body: Curated Content Per Page */}
                   <div
-                    className={`grid grid-cols-1 md:grid-cols-12 gap-5 pl-5 sm:pl-7 transition-all duration-200 ${
-                      isFlipping ? 'opacity-0 scale-[0.98]' : 'opacity-100 scale-100'
-                    }`}
+                    className={`grid grid-cols-1 md:grid-cols-12 gap-5 pl-5 sm:pl-7 pr-5 sm:pr-8 transition-all duration-200 ${isFlipping ? 'opacity-0 scale-[0.98]' : 'opacity-100 scale-100'
+                      }`}
                   >
-                    
+
                     {/* =========================================================
                         TAB 1: EVIDENTIAL DEEP LEARNING (EDL) - 4 PAGES
                         ========================================================= */}
@@ -638,7 +626,7 @@ export default function Documentation() {
                           <p className="font-serif italic text-sm text-slate-900 leading-snug">
                             Conventional softmax neural networks force artificial certainty onto Out-of-Distribution (OOD) adversarial payloads, mapping novel variants to confident false negatives.
                           </p>
-                          
+
                           <p className="text-[11px] text-slate-700 leading-relaxed font-sans">
                             PhishShield models class probabilities as a higher-order Dirichlet probability density over the multinomial simplex parameterized by non-negative evidence vectors <span className="font-mono bg-slate-200 px-1 py-0.5 rounded font-bold text-slate-900">e_k ≥ 0</span>.
                           </p>
@@ -1046,7 +1034,7 @@ export default function Documentation() {
                                 </button>
                               </div>
                               <pre className="overflow-x-auto text-emerald-400 font-mono text-[10.5px] leading-tight">
-{`curl -X POST "http://localhost:8000/api/detect/url" \\
+                                {`curl -X POST "http://localhost:8000/api/detect/url" \\
   -H "Content-Type: application/json" \\
   -d '{"url": "https://suspicious-login.xyz"}'`}
                               </pre>
@@ -1091,7 +1079,7 @@ export default function Documentation() {
                                 </button>
                               </div>
                               <pre className="overflow-x-auto text-emerald-400 font-mono text-[10.5px] leading-tight">
-{`curl -X POST "http://localhost:8000/api/detect/qr" \\
+                                {`curl -X POST "http://localhost:8000/api/detect/qr" \\
   -F "file=@sample_qr.png"`}
                               </pre>
                             </div>
@@ -1141,12 +1129,19 @@ export default function Documentation() {
                       </>
                     )}
 
+                    {/* TAB 5: RESEARCH PAPER (EXACT 5-PAGE IEEE LAYOUT) */}
+                    {activeTab === 'paper' && (
+                      <div className="md:col-span-12">
+                        <ResearchPaperPages page={currentPage} />
+                      </div>
+                    )}
+
                   </div>
                 </div>
 
                 {/* Bottom Section: Footer with Dynamic Multi-Page Folding & Clean Controls */}
-                <div className="mt-auto pt-4 border-t border-black/10 flex flex-wrap items-center justify-between gap-2.5 text-slate-600 font-mono text-xs pl-4 sm:pl-7">
-                  
+                <div className="mt-auto pt-4 border-t border-black/10 flex flex-col items-center justify-center text-center gap-3 text-slate-600 font-mono text-xs px-4 sm:px-7">
+
                   {/* Left: Project Branding */}
                   <div className="hidden sm:flex items-center gap-2">
                     <ShieldAlert size={14} className="text-blue-600" />
@@ -1170,11 +1165,10 @@ export default function Documentation() {
                       <button
                         key={pageNum}
                         onClick={() => changePage(pageNum)}
-                        className={`px-2 sm:px-2.5 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${
-                          currentPage === pageNum
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-black hover:bg-black/5'
-                        }`}
+                        className={`px-2 sm:px-2.5 py-1 rounded text-xs font-mono font-bold transition-all cursor-pointer ${currentPage === pageNum
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:text-black hover:bg-black/5'
+                          }`}
                         title={`Turn to Page 0${pageNum}`}
                       >
                         0{pageNum}

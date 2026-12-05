@@ -72,6 +72,7 @@ export default function UrlDetection() {
       const elapsed = Math.round(performance.now() - t0);
       setScanDuration(elapsed);
       setResult(response.data);
+      window.dispatchEvent(new Event('phishshield:scan-complete'));
       setScreenshotState(response.data?.screenshot_url ? 'loading' : 'idle');
 
       // Automatically take user smoothly down to the inspection result

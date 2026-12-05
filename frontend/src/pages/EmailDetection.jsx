@@ -220,6 +220,7 @@ export default function EmailDetection() {
         }
       );
       setResult(response.data);
+      window.dispatchEvent(new Event('phishshield:scan-complete'));
 
       setTimeout(() => {
         if (resultsRef.current) {

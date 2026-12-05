@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { getApiBaseUrl } from '../config/api';
 
 /**
  * EditorialFooter:
@@ -16,12 +17,12 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 
 const INDEX_ITEMS = [
   { num: '01', label: 'Architecture', path: '/#pipeline' },
-  { num: '02', label: 'Quishing ViT', path: '/qr' },
-  { num: '03', label: 'Dirichlet EDL', path: '/docs?tab=edl' },
-  { num: '04', label: 'SPF / DKIM Consensus', path: '/email' },
-  { num: '05', label: 'Threat Taxonomy', path: '/docs?tab=lexical' },
-  { num: '06', label: 'Evidential Benchmarks', path: '/#benchmarks' },
-  { num: '07', label: 'Browser Extension', path: '/docs?tab=api' },
+  { num: '02', label: 'URL Scanner', path: '/url' },
+  { num: '03', label: 'QR Quishing Scanner', path: '/qr' },
+  { num: '04', label: 'Email Consensus', path: '/email' },
+  { num: '05', label: 'Dirichlet EDL', path: '/docs?tab=edl' },
+  { num: '06', label: 'Threat Taxonomy', path: '/docs?tab=lexical' },
+  { num: '07', label: 'Evidential Benchmarks', path: '/#benchmarks' },
   { num: '08', label: 'Documentation', path: '/docs' }
 ];
 
@@ -29,23 +30,77 @@ const MODULE_LINKS = [
   { label: 'URL Lexical Scanner', path: '/url' },
   { label: 'Vision-ViT Quishing', path: '/qr' },
   { label: 'Email Consensus', path: '/email' },
-  { label: 'Threat Radar Telemetry', path: '/url' },
-  { label: 'Dirichlet Density α_k', path: '/url' },
-  { label: '404 Sandbox', path: '/url' }
+  { label: 'Threat Radar Telemetry', path: '/#pipeline' },
+  { label: 'Dirichlet Density α_k', path: '/docs?tab=edl' },
+  { label: 'API Specification', path: '/docs?tab=api' }
 ];
 
 const COMMUNITY_LINKS = [
   { label: 'GitHub Repository', href: 'https://github.com/yashsinghal1234/PhishShield-X' },
   { label: 'Yash Singhal (Profile)', href: 'https://github.com/yashsinghal1234' },
-  { label: 'Research Paper', path: '/email' },
-  { label: 'Benchmark Dataset', path: '/docs' },
-  { label: 'Chrome Extension', path: '/url' },
+  { label: 'Research Paper', path: '/docs?tab=paper' },
+  { label: 'Benchmark Dataset', path: '/#benchmarks' },
+  { label: 'Chrome Extension', downloadHref: '/phishshield-extension.zip', downloadName: 'phishshield-extension.zip' },
   { label: 'Documentation', path: '/docs' }
 ];
 
 export default function EditorialFooter({ onLaunchScan }) {
   const navigate = useNavigate();
   const location = useLocation();
+
+  const [engineStatus, setEngineStatus] = useState('Checking');
+  const [threatsCount, setThreatsCount] = useState(() => {
+    try {
+      const saved = localStorage.getItem('phishshield_real_scans');
+      const parsed = saved ? parseInt(saved, 10) : 0;
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  // Live backend health check for Engine Status
+  useEffect(() => {
+    let cancelled = false;
+    const checkHealth = async () => {
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/health`);
+        if (!cancelled) {
+          setEngineStatus(res.ok ? 'Active' : 'Standby');
+        }
+      } catch {
+        if (!cancelled) {
+          setEngineStatus('Standby');
+        }
+      }
+    };
+    checkHealth();
+    const healthTimer = setInterval(checkHealth, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(healthTimer);
+    };
+  }, []);
+
+  // Real Threats Evaluated counter (increments only on completed scans)
+  useEffect(() => {
+    const handleScanEvent = () => {
+      setThreatsCount((prev) => {
+        const next = prev + 1;
+        try {
+          localStorage.setItem('phishshield_real_scans', String(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    };
+    window.addEventListener('phishshield:scan-complete', handleScanEvent);
+
+    return () => {
+      window.removeEventListener('phishshield:scan-complete', handleScanEvent);
+    };
+  }, []);
 
   const handleAction = () => {
     if (onLaunchScan) {
@@ -60,12 +115,12 @@ export default function EditorialFooter({ onLaunchScan }) {
 
   return (
     <footer className="w-full mt-20 select-none font-['Plus_Jakarta_Sans'] text-white">
-      
+
       {/* =========================================================================
           TOP ZONE: 3-COLUMN ARCHITECTURAL GRID
           ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 border-t border-l border-r border-[#1E2533] bg-[#0A0D14]">
-        
+
         {/* COLUMN 1 (Cols 1-3): Numbered Directory Index */}
         <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#1E2533] p-6 sm:p-7 flex flex-col justify-between">
           <div className="space-y-0 divide-y divide-[#1E2533]/60">
@@ -128,7 +183,7 @@ export default function EditorialFooter({ onLaunchScan }) {
 
         {/* COLUMN 3 (Cols 8-12): Parabolic Wireframe Arcs + Directory */}
         <div className="lg:col-span-4 flex flex-col justify-between">
-          
+
           {/* Top Parabolic Wireframe Arc Mesh Graphic */}
           <div className="border-b border-[#1E2533] pt-4 px-4 pb-0 flex items-end justify-center bg-[#07090E] overflow-hidden">
             <svg
@@ -170,7 +225,7 @@ export default function EditorialFooter({ onLaunchScan }) {
 
           {/* Bottom Directory Sub-Columns */}
           <div className="grid grid-cols-2 divide-x divide-[#1E2533] p-0 text-[12.5px]">
-            
+
             {/* Pages / Modules Column */}
             <div className="p-5 sm:p-6 space-y-0 divide-y divide-[#1E2533]/50">
               <span className="font-['Silkscreen'] text-[10px] tracking-[0.16em] uppercase text-white/45 block pb-2">
@@ -180,6 +235,13 @@ export default function EditorialFooter({ onLaunchScan }) {
                 <Link
                   key={link.label}
                   to={link.path}
+                  onClick={(e) => {
+                    if (link.path.startsWith('/#') && location.pathname === '/') {
+                      e.preventDefault();
+                      const el = document.getElementById(link.path.slice(2));
+                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }}
                   className="block py-2 text-white/60 hover:text-white transition-colors"
                 >
                   {link.label}
@@ -193,7 +255,16 @@ export default function EditorialFooter({ onLaunchScan }) {
                 COMMUNITY
               </span>
               {COMMUNITY_LINKS.map((link) => (
-                link.href ? (
+                link.downloadHref ? (
+                  <a
+                    key={link.label}
+                    href={link.downloadHref}
+                    download={link.downloadName}
+                    className="block py-2 text-white/60 hover:text-[#38BDF8] transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                ) : link.href ? (
                   <a
                     key={link.label}
                     href={link.href}
@@ -207,6 +278,13 @@ export default function EditorialFooter({ onLaunchScan }) {
                   <Link
                     key={link.label}
                     to={link.path}
+                    onClick={(e) => {
+                      if (link.path.startsWith('/#') && location.pathname === '/') {
+                        e.preventDefault();
+                        const el = document.getElementById(link.path.slice(2));
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
                     className="block py-2 text-white/60 hover:text-white transition-colors"
                   >
                     {link.label}
@@ -225,10 +303,10 @@ export default function EditorialFooter({ onLaunchScan }) {
           BOTTOM ZONE: THE MASSIVE ELECTRIC BLUE TICKET BANNER + GIANT WORDMARK
           ========================================================================= */}
       <div className="border border-[#1E2533] bg-[#0047FF] text-[#0A0D14] relative overflow-hidden">
-        
+
         {/* Inner Flex Header: Left Hatched Ticket Tab + Stats + Summary */}
         <div className="grid grid-cols-2 md:grid-cols-12 border-b border-[#0A0D14]/15">
-          
+
           {/* Hatched Ticket Notch Tab (Left) */}
           <div className="col-span-2 md:col-span-2 border-b md:border-b-0 md:border-r border-[#0A0D14]/15 p-4 sm:p-6 flex items-center justify-center relative bg-[repeating-linear-gradient(45deg,_rgba(10,13,20,0.08)_0px,_rgba(10,13,20,0.08)_2px,_transparent_2px,_transparent_6px)]">
             <img
@@ -240,8 +318,9 @@ export default function EditorialFooter({ onLaunchScan }) {
 
           {/* Metric 1: Active Status */}
           <div className="col-span-1 md:col-span-2 border-r border-b md:border-b-0 border-[#0A0D14]/15 p-4 sm:p-6 flex flex-col justify-center">
-            <span className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#0A0D14] tracking-tight">
-              Active
+            <span className="inline-flex items-center gap-2 text-xl sm:text-2xl md:text-3xl font-extrabold text-[#0A0D14] tracking-tight">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0A0D14] animate-pulse shrink-0" />
+              <span>{engineStatus}</span>
             </span>
             <span className="font-['Silkscreen'] text-[9px] sm:text-[9.5px] uppercase tracking-wider text-[#0A0D14]/75 mt-0.5">
               Engine Status
@@ -250,8 +329,8 @@ export default function EditorialFooter({ onLaunchScan }) {
 
           {/* Metric 2: Threats Evaluated */}
           <div className="col-span-1 md:col-span-3 border-b md:border-b-0 md:border-r border-[#0A0D14]/15 p-4 sm:p-6 flex flex-col justify-center">
-            <span className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#0A0D14] tracking-tight font-mono truncate">
-              14,892,104
+            <span className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#0A0D14] tracking-tight font-mono tabular-nums truncate">
+              {threatsCount.toLocaleString('en-US')}
             </span>
             <span className="font-['Silkscreen'] text-[9px] sm:text-[9.5px] uppercase tracking-wider text-[#0A0D14]/75 mt-0.5">
               Threats Evaluated
@@ -260,7 +339,7 @@ export default function EditorialFooter({ onLaunchScan }) {
 
           {/* Description Paragraph (Right) */}
           <div className="col-span-2 md:col-span-5 p-4 sm:p-6 flex items-center">
-            <p className="font-mono text-[10.5px] sm:text-[11.5px] text-[#0A0D14]/85 leading-relaxed tracking-tight">
+            <p className="font-mono font-semibold text-xs sm:text-[13px] text-[#0A0D14] leading-relaxed tracking-normal">
               ShadowLens is an autonomous evidential threat intelligence operator. It cross-examines URL lexical patterns, ViT QR barcodes, and email consensus automatically, with mathematical uncertainty bounds.
             </p>
           </div>
@@ -286,7 +365,7 @@ export default function EditorialFooter({ onLaunchScan }) {
           VERY BOTTOM TERMINAL METADATA SUB-BAR
           ========================================================================= */}
       <div className="border-b border-l border-r border-[#1E2533] bg-[#07090E] px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-[10.5px] font-['Silkscreen'] tracking-[0.14em] uppercase text-white/40">
-        
+
         <div className="flex items-center gap-3">
           <span>© SHADOWLENS AI, 2026</span>
           <span className="text-white/15 hidden md:inline">::::::::::::::::::::::::::</span>
@@ -294,8 +373,8 @@ export default function EditorialFooter({ onLaunchScan }) {
 
         <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-white/50">
           <span>ALL RIGHTS RESERVED</span>
-          <Link to="/url" className="hover:text-white transition-colors">TERMS OF USE</Link>
-          <Link to="/url" className="hover:text-white transition-colors">PRIVACY POLICY</Link>
+          <Link to="/terms" className="hover:text-white transition-colors">TERMS OF USE</Link>
+          <Link to="/privacy" className="hover:text-white transition-colors">PRIVACY POLICY</Link>
           <span className="text-white/15 hidden md:inline">::::::::::::::::::::::</span>
           <span className="text-[#0047FF]">◇</span>
         </div>

@@ -8,6 +8,8 @@ import UrlDetection from './pages/UrlDetection';
 import EmailDetection from './pages/EmailDetection';
 import QrDetection from './pages/QrDetection';
 import Documentation from './pages/Documentation';
+import TermsOfUse from './pages/TermsOfUse';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import EditorialFooter from './components/EditorialFooter';
 import { ThemeProvider } from './context/ThemeContext';
 import { getApiBaseUrl } from './config/api';
@@ -33,6 +35,8 @@ function App() {
               <Route path="/email" element={<EmailDetection />} />
               <Route path="/docs" element={<Documentation />} />
               <Route path="/documentation" element={<Documentation />} />
+              <Route path="/terms" element={<TermsOfUse />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
             </Routes>
             <div className="-mx-4 sm:-mx-7 md:-mx-9 lg:-mx-12 xl:-mx-14 -mb-3 sm:-mb-4">
               <EditorialFooter />
