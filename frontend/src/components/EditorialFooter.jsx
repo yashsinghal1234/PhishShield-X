@@ -15,13 +15,13 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
  */
 
 const INDEX_ITEMS = [
-  { num: '01', label: 'Architecture', path: '/url' },
+  { num: '01', label: 'Architecture', path: '/#pipeline' },
   { num: '02', label: 'Quishing ViT', path: '/qr' },
-  { num: '03', label: 'Dirichlet EDL', path: '/url' },
+  { num: '03', label: 'Dirichlet EDL', path: '/docs?tab=edl' },
   { num: '04', label: 'SPF / DKIM Consensus', path: '/email' },
-  { num: '05', label: 'Threat Taxonomy', path: '/docs' },
-  { num: '06', label: 'Evidential Benchmarks', path: '/url' },
-  { num: '07', label: 'Browser Extension', path: '/url' },
+  { num: '05', label: 'Threat Taxonomy', path: '/docs?tab=lexical' },
+  { num: '06', label: 'Evidential Benchmarks', path: '/#benchmarks' },
+  { num: '07', label: 'Browser Extension', path: '/docs?tab=api' },
   { num: '08', label: 'Documentation', path: '/docs' }
 ];
 
@@ -73,6 +73,13 @@ export default function EditorialFooter({ onLaunchScan }) {
               <Link
                 key={item.num}
                 to={item.path}
+                onClick={(e) => {
+                  if (item.path.startsWith('/#') && location.pathname === '/') {
+                    e.preventDefault();
+                    const el = document.getElementById(item.path.slice(2));
+                    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
                 className="flex items-center gap-3 py-2.5 text-[12px] font-['Silkscreen'] tracking-[0.08em] text-white/55 hover:text-white transition-colors group"
               >
                 <span className="text-[#38BDF8] group-hover:text-[#0047FF] transition-colors">{item.num}</span>

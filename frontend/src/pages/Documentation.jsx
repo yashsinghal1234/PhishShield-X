@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ExternalLink,
   Copy,
@@ -17,7 +18,19 @@ import {
 } from 'lucide-react';
 
 export default function Documentation() {
-  const [activeTab, setActiveTab] = useState('edl'); // 'edl' | 'quishing' | 'lexical' | 'api'
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const validTabs = ['edl', 'quishing', 'lexical', 'api'];
+  const [activeTab, setActiveTab] = useState(
+    validTabs.includes(tabParam) ? tabParam : 'edl'
+  ); // 'edl' | 'quishing' | 'lexical' | 'api'
+
+  useEffect(() => {
+    if (tabParam && validTabs.includes(tabParam)) {
+      setActiveTab(tabParam);
+      setCurrentPage(1);
+    }
+  }, [tabParam]);
   const [currentPage, setCurrentPage] = useState(1); // 1 to maxPages
   const [mobileFlap, setMobileFlap] = useState('spec'); // 'spec' | 'evidence' for mobile view
   const [isFlipping, setIsFlipping] = useState(false);

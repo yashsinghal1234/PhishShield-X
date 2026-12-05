@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import HeroDiagonalArtwork from '../components/HeroDiagonalArtwork';
-import ThreatToCertaintyWire from '../components/ThreatToCertaintyWire';
+import PipelineRing from '../components/PipelineRing';
 import LinguisticLimitsSection from '../components/LinguisticLimitsSection';
 import UniqodeBentoCollage from '../components/UniqodeBentoCollage';
 import KeyValuesAndPerformanceSection from '../components/KeyValuesAndPerformanceSection';
@@ -15,7 +15,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="pb-0 font-['Plus_Jakarta_Sans'] animate-in fade-in duration-300">
+    <div className="pb-0 font-['Plus_Jakarta_Sans']">
 
       {/* =========================================================================
           HERO SECTION: SPLIT DIAGONAL EDITORIAL HERO
@@ -46,12 +46,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <div className="space-y-16">
+      <div className="mt-14 sm:mt-20 mb-24 sm:mb-32 space-y-32 sm:space-y-40">
       {/* =========================================================================
-          SECTION 2: ADVERSARIAL THREAT TO MATHEMATICAL CERTAINTY PROCESS WIRE
-          Curated editorial artwork inspired by the iconic non-linear design graphic
+          SECTION 2: INTERACTIVE DETECTION PIPELINE RING
           ========================================================================= */}
-      <ThreatToCertaintyWire />
+      <section id="pipeline" className="py-6 sm:py-10 scroll-mt-24">
+        <PipelineRing />
+      </section>
 
       {/* =========================================================================
           SECTION 3: LINGUISTIC LIMITS EDITORIAL ARTWORK SECTION (NOT A CARD)
@@ -70,7 +71,9 @@ export default function HomePage() {
           SECTION 5: ARCHITECTURAL KEY VALUES & EVIDENTIAL PERFORMANCE HISTOGRAM
           (Positioned directly in between the cards and the footer)
           ========================================================================= */}
-      <KeyValuesAndPerformanceSection />
+      <div id="benchmarks" className="scroll-mt-24">
+        <KeyValuesAndPerformanceSection />
+      </div>
       </div>
 
     </div>

@@ -58,13 +58,6 @@ export default function KeyValuesAndPerformanceSection() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
           
           <div className="space-y-3">
-            {/* Monospace Kicker */}
-            <div className="flex items-center gap-3 text-[11px] font-['Silkscreen'] tracking-[0.16em] uppercase text-[#64748B] dark:text-[#94A3B8]">
-              <span className="text-[#0047FF] dark:text-[#38BDF8]">[ N.01/11 ]</span>
-              <span>&gt; KEY VALUE</span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">--------------------------------</span>
-            </div>
-
             {/* Editorial Slash Headline */}
             <h2 className="text-2xl sm:text-4xl md:text-5xl font-normal tracking-tight leading-[1.15]">
               <span className="text-[#0047FF] font-light mr-1">/</span>
@@ -89,10 +82,10 @@ export default function KeyValuesAndPerformanceSection() {
         </div>
 
         {/* 3-Column Architecture Feature Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-[#1E2533] border border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#0A0D14] shadow-sm">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-[#242424] border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#121212] shadow-sm">
           
           {/* Card 1: Smart Processing */}
-          <div className="p-7 sm:p-9 flex flex-col justify-between min-h-[380px] sm:min-h-[420px] group transition-colors hover:bg-slate-50/50 dark:hover:bg-[#0E121B]/50">
+          <div className="p-7 sm:p-9 flex flex-col justify-between min-h-[380px] sm:min-h-[420px] group transition-colors hover:bg-slate-50/50 dark:hover:bg-[#181818]/70">
             <div>
               {/* Top Row: Icon + Index */}
               <div className="flex items-start justify-between mb-8">
@@ -131,7 +124,7 @@ export default function KeyValuesAndPerformanceSection() {
           </div>
 
           {/* Card 2: Adaptive Workflows (Electric Blue Highlight) */}
-          <div className="p-7 sm:p-9 flex flex-col justify-between min-h-[380px] sm:min-h-[420px] group transition-colors hover:bg-slate-50/50 dark:hover:bg-[#0E121B]/50">
+          <div className="p-7 sm:p-9 flex flex-col justify-between min-h-[380px] sm:min-h-[420px] group transition-colors hover:bg-slate-50/50 dark:hover:bg-[#181818]/70">
             <div>
               {/* Top Row: 3D Voxel Isometric Stepped Pyramid Icon + Index */}
               <div className="flex items-start justify-between mb-8">
@@ -199,7 +192,7 @@ export default function KeyValuesAndPerformanceSection() {
           </div>
 
           {/* Card 3: Better Results */}
-          <div className="p-7 sm:p-9 flex flex-col justify-between min-h-[380px] sm:min-h-[420px] group transition-colors hover:bg-slate-50/50 dark:hover:bg-[#0E121B]/50">
+          <div className="p-7 sm:p-9 flex flex-col justify-between min-h-[380px] sm:min-h-[420px] group transition-colors hover:bg-slate-50/50 dark:hover:bg-[#181818]/70">
             <div>
               {/* Top Row: 3D Wireframe Star Icon + Index */}
               <div className="flex items-start justify-between mb-8">
@@ -252,12 +245,6 @@ export default function KeyValuesAndPerformanceSection() {
           
           {/* Left Title & CTA */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center gap-3 text-[11px] font-['Silkscreen'] tracking-[0.16em] uppercase text-[#64748B] dark:text-[#94A3B8]">
-              <span className="text-[#0047FF] dark:text-[#38BDF8]">[ N.02/11 ]</span>
-              <span>&gt; PERFORMANCE</span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">--------------------------------</span>
-            </div>
-
             <h2 className="text-2xl sm:text-4xl md:text-5xl font-normal tracking-tight leading-[1.15]">
               <span className="text-[#0047FF] font-light mr-1">/</span>
               <span>Real-time intelligence.</span><br />
@@ -278,7 +265,7 @@ export default function KeyValuesAndPerformanceSection() {
           </div>
 
           {/* Right 2x2 Metric Grid */}
-          <div className="lg:col-span-5 grid grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-[#1E2533] border border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#0A0D14]">
+          <div className="lg:col-span-5 grid grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-[#242424] border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#121212]">
             
             {/* Metric 1 */}
             <div className="p-5 sm:p-6 flex flex-col justify-center">
@@ -327,7 +314,7 @@ export default function KeyValuesAndPerformanceSection() {
         {/* =========================================================================
             HIGH DENSITY TELEMETRY HISTOGRAM BAR CHART
             ========================================================================= */}
-        <div className="border border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#07090E] p-6 sm:p-8 pt-8 sm:pt-10 relative overflow-hidden shadow-sm">
+        <div className="border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#0A0A0A] p-6 sm:p-8 pt-8 sm:pt-10 relative overflow-hidden shadow-sm">
           
           {/* Subtle dotted grid texture in background */}
           <div className="absolute inset-0 opacity-[0.04] pointer-events-none bg-[radial-gradient(circle_at_center,_#0047FF_1px,_transparent_1px)] bg-[size:12px_12px]" />

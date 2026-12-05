@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
  * whenever the route changes across the application.
  */
 export default function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash, search } = useLocation();
 
   // Prevent browser's automatic scroll restoration on SPA route pushState
   useEffect(() => {
@@ -17,6 +17,17 @@ export default function ScrollToTop() {
   }, []);
 
   useLayoutEffect(() => {
+    if (hash) {
+      const targetId = hash.slice(1);
+      const timer = setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 40);
+      return () => clearTimeout(timer);
+    }
+
     // Immediate reset
     window.scrollTo(0, 0);
     if (document.documentElement) document.documentElement.scrollTop = 0;
@@ -39,7 +50,7 @@ export default function ScrollToTop() {
       cancelAnimationFrame(rafId);
       clearTimeout(timer);
     };
-  }, [pathname]);
+  }, [pathname, hash, search]);
 
   return null;
 }
