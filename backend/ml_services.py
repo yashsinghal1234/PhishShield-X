@@ -859,7 +859,7 @@ def detect_url_phishing(url: str) -> dict:
         else:
             # Tier 2 Quarantine: Brand-adjacent / fan / affiliate / fair-use domain without active deceptive lures
             is_brand_adjacent_ambiguity = True
-            risk_score = 0.52
+            risk_score = round(max(0.45, min(0.68, 0.45 + 0.22 * combined_prob)), 4)
             details.append(f"Brand-Adjacent Domain (Tier 2): References '{detected_brand}' on non-official host without active lure indicators ({domain_netloc}) - Quarantined for Review")
 
     # 2.3 High-Risk Abuse TLD Penalty
@@ -966,8 +966,8 @@ def detect_url_phishing(url: str) -> dict:
                 if not scrape_info.get("has_hidden_iframe"):
                     if is_reputable_paas:
                         # Authentic student / developer / SaaS project application on verified cloud host (e.g. Vercel, Netlify)
-                        risk_score = 0.08
-                        details.append(f"Brand-Neutral Application: Verified cloud developer platform ({domain_etld1}); clean threat intelligence with zero brand impersonation (Safe 92.0%)")
+                        risk_score = round(max(0.02, min(0.14, 0.03 + 0.10 * combined_prob)), 4)
+                        details.append(f"Brand-Neutral Application: Verified cloud developer platform ({domain_etld1}); clean threat intelligence with zero brand impersonation (Safe {(1 - risk_score)*100:.1f}%)")
                     elif scrape_info.get("score", 0) == 0:
                         # Parked / empty domain guard: resolves via DNS but has no
                         # reachable web server on port 80/443, no SSL certificate,
@@ -982,25 +982,26 @@ def detect_url_phishing(url: str) -> dict:
                         scrape_has_error = scrape_info.get("error") is not None
                         domain_unverifiable = domain_age_days is None
                         if not ip_reachable and not is_reputable_paas:
-                            risk_score = 0.48
+                            risk_score = round(max(0.42, min(0.70, 0.42 + 0.26 * combined_prob)), 4)
                             details.append("Parked / Empty Domain: Domain resolves via DNS but no web server is reachable on port 80/443; likely a randomly generated or parked domain with no website. Treated as Suspicious.")
                         elif ssl_has_error and (scrape_has_error or domain_unverifiable) and not is_reputable_paas:
-                            risk_score = 0.48
+                            risk_score = round(max(0.42, min(0.70, 0.42 + 0.26 * combined_prob)), 4)
                             details.append("Parked / Empty Domain: Domain resolves via DNS but has no SSL certificate, no scrapeable content, and unverifiable age; likely a randomly generated or parked domain. Treated as Suspicious.")
                         else:
-                            risk_score = 0.10
-                            details.append("Brand-Neutral Domain: Clean multi-source threat feeds, zero brand lures, and clean DOM; ML suspicion resolved to Safe (90.0%)")
+                            ssl_bonus = 0.03 if not ssl_has_error else 0.0
+                            risk_score = round(max(0.02, min(0.22, 0.04 + 0.16 * combined_prob - ssl_bonus)), 4)
+                            details.append(f"Brand-Neutral Domain: Clean multi-source threat feeds, zero brand lures, and clean DOM; ML suspicion resolved to Safe ({(1 - risk_score)*100:.1f}%)")
                     else:
                         # Brand-neutral domain with a standard login form
-                        risk_score = 0.15
-                        details.append("Brand-Neutral Application: Standard authentication portal with zero brand lures and clean threat feeds (Safe 85.0%)")
+                        risk_score = round(max(0.05, min(0.28, 0.08 + 0.18 * combined_prob)), 4)
+                        details.append(f"Brand-Neutral Application: Standard authentication portal with zero brand lures and clean threat feeds (Safe {(1 - risk_score)*100:.1f}%)")
                 else:
                     # Deceptive DOM structural anomaly (hidden iframe)
-                    risk_score = 0.55
+                    risk_score = round(max(0.48, min(0.72, 0.48 + 0.24 * combined_prob)), 4)
                     details.append("Brand-Neutral Domain: Deceptive DOM structural elements (hidden iframe); routed to Tier 2 Quarantine")
             else:
                 # Unrated domain with predatory financial lure keywords
-                risk_score = 0.65
+                risk_score = round(max(0.52, min(0.73, 0.52 + 0.21 * combined_prob)), 4)
                 details.append("Brand-Neutral Domain: Unrated domain with predatory lure keywords; routed to Tier 2 Quarantine")
 
     # 2.8 Graduated Friction Response Tiers
@@ -1063,16 +1064,17 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
         except Exception as e:
             return {"prediction": "Error", "confidence": 0, "details": str(e)}
     else:
-        # Heuristic fallback
-        suspicious_keywords = ["urgent", "account suspended", "click here", "password", "invoice"]
-        is_suspicious = any(kw in content.lower() for kw in suspicious_keywords)
-        if is_suspicious:
-            confidence = random.uniform(0.85, 0.99)
+        # Deterministic keyword-density heuristic fallback (used only if email_model.pkl is unavailable)
+        suspicious_keywords = ["urgent", "account suspended", "click here", "password", "invoice", "verify", "unauthorized"]
+        lower_content = content.lower()
+        hits = sum(1 for kw in suspicious_keywords if kw in lower_content)
+        if hits > 0:
+            confidence = round(min(0.95, 0.68 + 0.06 * hits), 4)
             legacy_prob = confidence
             prediction = "Phishing"
-            details = "Urgency / credential harvesting keyword pattern matched."
+            details = f"Urgency / credential harvesting keyword patterns matched ({hits}/{len(suspicious_keywords)})."
         else:
-            confidence = random.uniform(0.70, 0.95)
+            confidence = round(max(0.65, 0.85 - 0.02 * min(10, lower_content.count("http"))), 4)
             legacy_prob = 1.0 - confidence
             prediction = "Safe"
             details = "No urgent phishing keywords detected."
@@ -1607,7 +1609,7 @@ def detect_qr_phishing(decoded_payload: str, img=None) -> dict:
             if quishing_anomaly_score > 0.40:
                 # Discrepancy between clean destination and high-risk exploit protocol/shortener cloaking
                 final_prediction = "Suspicious"
-                final_confidence = 0.55
+                final_confidence = round(max(0.45, min(0.72, 0.40 + 0.30 * quishing_anomaly_score + 0.15 * (m3_prob if m3_prob is not None else 0.5))), 4)
                 details.append("Quarantine (Tier 2): Clean destination domain but anomalous QR transport protocol/cloaking detected")
             else:
                 final_prediction = "Safe"
@@ -1638,7 +1640,7 @@ def detect_qr_phishing(decoded_payload: str, img=None) -> dict:
                 final_confidence = 1.0 - m3_prob
         else:
             final_prediction = "Safe"
-            final_confidence = 0.80
+            final_confidence = round(max(0.55, 1.0 - proto_info["protocol_risk"] - 0.15), 4)
 
     return {
         "prediction": final_prediction,
