@@ -772,7 +772,7 @@ def detect_url_phishing(url: str) -> dict:
             # Shadow evaluation must never block live serving
             pass
 
-    # Await parallel OSINT & threat intelligence results with an adaptive fast-cap budget (max 350ms)
+    # Await parallel OSINT & threat intelligence results with a 2.5s parallel budget
     futures_map = {
         f_infra: "infra",
         f_age: "age",
@@ -782,7 +782,7 @@ def detect_url_phishing(url: str) -> dict:
         f_ssl: "ssl",
         f_geo: "geo"
     }
-    done, not_done = concurrent.futures.wait(futures_map.keys(), timeout=0.35)
+    done, not_done = concurrent.futures.wait(futures_map.keys(), timeout=2.5)
 
     def _safe_get(fut, default_val):
         if fut in done:
@@ -1704,7 +1704,7 @@ def get_osint_data(url: str, ssl_info: dict = None, geo_info: dict = None) -> di
         osint["dns_status"] = "Active IPv4 (DNS Verified)"
         
         # 1. Reuse SSL details from parallel check if available, or fetch from cached check_ssl_certificate
-        if ssl_info is None:
+        if ssl_info is None or ssl_info.get("error") == "Query budget expired":
             ssl_info = check_ssl_certificate(clean_url)
             
         if ssl_info and not ssl_info.get("error"):
@@ -1714,13 +1714,11 @@ def get_osint_data(url: str, ssl_info: dict = None, geo_info: dict = None) -> di
             osint["protocol"] = "TLS 1.3 / HTTPS (Encrypted)"
         elif ssl_info and ssl_info.get("error"):
             osint["protocol"] = f"SSL Error: {ssl_info.get('error')[:30]}"
-    else:
-        osint["protocol"] = "Offline / Host Unresolved"
-        
+
         # 2. Reuse Geolocation from parallel check if available, or fetch from cached get_ip_geolocation
         try:
-            geo_data = geo_info if geo_info is not None else get_ip_geolocation(ip)
-            if geo_data.get("status") == "success":
+            geo_data = geo_info if (geo_info and geo_info.get("status") == "success") else get_ip_geolocation(ip)
+            if geo_data and geo_data.get("status") == "success":
                 osint["location"] = f"{geo_data.get('city', '')}, {geo_data.get('country', '')}".strip(", ")
                 org = geo_data.get('org', '').strip()
                 isp = geo_data.get('isp', '').strip()
@@ -1733,6 +1731,8 @@ def get_osint_data(url: str, ssl_info: dict = None, geo_info: dict = None) -> di
                     osint["asn"] = "AS-Distributed (Anycast)"
         except Exception as e:
             print(f"OSINT error: {e}")
+    else:
+        osint["protocol"] = "Offline / Host Unresolved"
             
     return osint
 
