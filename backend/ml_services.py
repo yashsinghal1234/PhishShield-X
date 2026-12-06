@@ -538,12 +538,17 @@ def check_ssl_certificate(url: str) -> dict:
                 
                 san_list = [v for k, v in cert.get('subjectAltName', [])]
                 cert_details = f"Issued to '{', '.join(san_list[:3])}' by {issuer_org}" if san_list else f"Issued by {issuer_org}"
+                tls_ver = ssock.version() or "TLS"
+                cipher_tuple = ssock.cipher()
+                cipher_name = cipher_tuple[0] if cipher_tuple else None
                 
                 return {
                     "is_free_ca": is_free_ca,
                     "age_days": age_days,
                     "ssl_issuer": issuer_org if issuer_org != "--" else None,
                     "certificate_details": cert_details,
+                    "tls_version": tls_ver.replace("TLSv", "TLS "),
+                    "cipher": cipher_name,
                     "error": None
                 }
     except Exception as e:
@@ -1668,12 +1673,17 @@ def get_osint_data(url: str, ssl_info: dict = None, geo_info: dict = None) -> di
     
     screenshot_path = f"/api/detect/screenshot?url={urllib.parse.quote(clean_url, safe='')}"
 
-    # Target brand detection via homoglyph / Levenshtein distance against high-risk target brands
+    # Target brand detection via homoglyph / Levenshtein distance against high-risk target brands,
+    # falling back to the registered eTLD+1 domain label when no high-risk brand match is found.
     detected_brand = None
     entropy_val = None
     try:
         from features import detect_target_brand, calculate_entropy
         detected_brand = detect_target_brand(domain)
+        if not detected_brand and domain:
+            ext = tldextract.extract(domain)
+            if ext.domain and not re.match(r'^\d+\.\d+\.\d+\.\d+$', domain):
+                detected_brand = ext.domain.replace('-', ' ').replace('_', ' ').title()
         entropy_val = round(float(calculate_entropy(domain)), 2)
     except Exception as e:
         print(f"Brand/entropy detection error: {e}")
@@ -1711,7 +1721,9 @@ def get_osint_data(url: str, ssl_info: dict = None, geo_info: dict = None) -> di
             osint["ssl_issuer"] = ssl_info.get("ssl_issuer")
             osint["certificate_details"] = ssl_info.get("certificate_details")
             osint["certificate_age_days"] = ssl_info.get("age_days")
-            osint["protocol"] = "TLS 1.3 / HTTPS (Encrypted)"
+            tls_label = ssl_info.get("tls_version") or "TLS 1.3"
+            cipher_name = ssl_info.get("cipher")
+            osint["protocol"] = f"{tls_label} ({cipher_name})" if cipher_name else f"{tls_label} / HTTPS (Encrypted)"
         elif ssl_info and ssl_info.get("error"):
             osint["protocol"] = f"SSL Error: {ssl_info.get('error')[:30]}"
 
