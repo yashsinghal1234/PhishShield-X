@@ -23,16 +23,16 @@ export default function PantomPlusCard({ onLaunchScan, className = '' }) {
   }, []);
 
   return (
-    <div className={`w-full h-full flex flex-col justify-between p-5 sm:p-6 select-none text-white ${className}`}>
+    <div className={`w-full h-full flex flex-col justify-between p-2 sm:p-6 select-none text-white ${className}`}>
       
       {/* 1. Header: Serif "Hey," */}
       <div>
-        <h2 className="font-serif italic text-2xl sm:text-3xl text-white font-normal tracking-tight mb-2">
+        <h2 className="font-serif italic text-xs sm:text-3xl text-white font-normal tracking-tight mb-0.5 sm:mb-2">
           Hey,
         </h2>
 
         {/* 2. Center: Dense Dynamic Cross (+) Grid - No gaps, full coverage */}
-        <div className="my-1 py-0.5 font-mono text-[12px] sm:text-[13px] leading-[1.25] tracking-[0.22em] sm:tracking-[0.26em] overflow-hidden">
+        <div className="my-0.5 sm:my-1 py-0.5 font-mono text-[4.5px] sm:text-[13px] leading-[1.15] sm:leading-[1.25] tracking-[0.04em] sm:tracking-[0.26em] overflow-hidden">
           {Array.from({ length: rows }).map((_, r) => (
             <div key={r} className="flex whitespace-nowrap justify-between">
               {Array.from({ length: cols }).map((_, c) => {
@@ -64,8 +64,8 @@ export default function PantomPlusCard({ onLaunchScan, className = '' }) {
       </div>
 
       {/* 3. Bottom Editorial Copy & Pills */}
-      <div className="pt-2">
-        <p className="text-[12.5px] sm:text-[13.5px] text-white/90 font-normal leading-[1.42] tracking-tight">
+      <div className="pt-1 sm:pt-2">
+        <p className="text-[6px] sm:text-[13.5px] text-white/90 font-normal leading-[1.25] sm:leading-[1.42] tracking-tight">
           We help <span className="italic font-serif">defenders</span> detect phishing in real-time from{' '}
           <span className="text-[#3B82F6] font-semibold">URL</span>,{' '}
           <span className="text-[#EF4444] font-semibold">QR code</span>,{' '}
@@ -74,16 +74,16 @@ export default function PantomPlusCard({ onLaunchScan, className = '' }) {
           <span className="text-[#A855F7] font-semibold">visual</span> all done by AI.
         </p>
 
-        <p className="text-[11px] sm:text-[11.5px] text-white/45 italic font-serif mt-1">
+        <p className="text-[5px] sm:text-[11.5px] text-white/45 italic font-serif mt-0.5 sm:mt-1">
           multi-modal evidential neural intelligence is our superpower
         </p>
 
         {/* 4. Action Pill Buttons */}
-        <div className="flex items-center gap-2 mt-3">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-2 mt-1.5 sm:mt-3">
           <button
             type="button"
             onClick={onLaunchScan}
-            className="px-3.5 py-1.5 rounded-full bg-white text-[#0A0D14] text-[11px] sm:text-[12px] font-semibold hover:bg-white/90 transition-all cursor-pointer shadow-sm"
+            className="px-1.5 sm:px-3.5 py-0.5 sm:py-1.5 rounded-full bg-white text-[#0A0D14] text-[5.5px] sm:text-[12px] font-semibold hover:bg-white/90 transition-all cursor-pointer shadow-sm"
           >
             Inspect Target
           </button>
@@ -91,7 +91,7 @@ export default function PantomPlusCard({ onLaunchScan, className = '' }) {
           <button
             type="button"
             onClick={onLaunchScan}
-            className="px-3.5 py-1.5 rounded-full bg-white/10 text-white/85 text-[11px] sm:text-[12px] font-medium border border-white/15 hover:bg-white/20 transition-all cursor-pointer"
+            className="px-1.5 sm:px-3.5 py-0.5 sm:py-1.5 rounded-full bg-white/10 text-white/85 text-[5.5px] sm:text-[12px] font-medium border border-white/15 hover:bg-white/20 transition-all cursor-pointer"
           >
             Live Sandbox &rarr;
           </button>

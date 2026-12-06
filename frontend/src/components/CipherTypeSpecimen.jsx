@@ -118,7 +118,7 @@ export default function CipherTypeSpecimen({ className = '' }) {
       className={`w-full h-full flex flex-col justify-center cursor-pointer select-none font-['Pixelify_Sans'] ${className}`}
       title="Click to toggle cipher matrix"
     >
-      <div className="text-[17px] sm:text-[18.5px] md:text-[19.5px] lg:text-[20.5px] font-extrabold leading-[1.34] tracking-[0.055em] transition-all duration-150 transform scale-x-[1.15] origin-left">
+      <div className="text-[6.5px] sm:text-[18.5px] md:text-[19.5px] lg:text-[20.5px] font-extrabold leading-[1.3] sm:leading-[1.34] tracking-[0.03em] sm:tracking-[0.055em] transition-all duration-150 transform sm:scale-x-[1.15] origin-left">
         {displayLines.slice(0, 4).map((line, idx) => (
           <p
             key={idx}

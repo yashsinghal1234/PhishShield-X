@@ -15,7 +15,7 @@ export default function HeroDiagonalArtwork({ className = "", style, children })
     >
       <svg
         viewBox="0 0 842 633"
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio="xMaxYMid slice"
         width="100%"
         height="100%"
         style={{ position: "absolute", inset: 0, display: "block" }}

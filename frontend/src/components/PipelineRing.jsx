@@ -108,6 +108,14 @@ export default function PipelineRing({ defaultActive = "evidence", onSelect, cla
       <style>{`
         .pr-stage { cursor: pointer; outline: none; }
         .pr-stage:focus-visible .pr-box { stroke: #fff; stroke-opacity: .7; }
+        @media (max-width: 639px) {
+          .pr-title { font-size: 19.5px; }
+          .pr-sub { font-size: 8.5px; }
+          .pr-chip-text { font-size: 9.5px; }
+          .pr-detail { font-size: 12.5px; }
+          .pr-stat-val { font-size: 20.5px; }
+          .pr-stat-lbl { font-size: 10.5px; }
+        }
       `}</style>
 
       {/* Ring and tick marks */}
@@ -166,9 +174,9 @@ export default function PipelineRing({ defaultActive = "evidence", onSelect, cla
             <rect className="pr-box" x={bx} y={by} width={bw} height={bh} rx="6"
               fill="transparent" stroke="none" />
 
-            <text x={s.title_at[0]} y={s.title_at[1]} fill="#f4f5fa" fontSize="17.5" fontWeight="700" letterSpacing="-.3">{s.title}</text>
+            <text className="pr-title" x={s.title_at[0]} y={s.title_at[1]} fill="#f4f5fa" fontSize="17.5" fontWeight="700" letterSpacing="-.3">{s.title}</text>
             {s.sub && (
-              <text x={s.sub_at[0]} y={s.sub_at[1]} fill={s.color} fontSize="6.5" letterSpacing=".6" fontFamily="ui-monospace, monospace">{s.sub}</text>
+              <text className="pr-sub" x={s.sub_at[0]} y={s.sub_at[1]} fill={s.color} fontSize="6.5" letterSpacing=".6" fontFamily="ui-monospace, monospace">{s.sub}</text>
             )}
             {s.chips?.map(([label, x, y, w]) => (
               <g key={label}>
@@ -184,6 +192,7 @@ export default function PipelineRing({ defaultActive = "evidence", onSelect, cla
                   strokeWidth="0.75"
                 />
                 <text
+                  className="pr-chip-text"
                   x={x + w / 2}
                   y={y + 11}
                   textAnchor="middle"
@@ -202,12 +211,12 @@ export default function PipelineRing({ defaultActive = "evidence", onSelect, cla
       })}
 
       {/* Description of the selected stage */}
-      <text x={CX} y="438" textAnchor="middle" fill="#9fb0d0" fontSize="10" aria-live="polite">{DETAILS[active]}</text>
+      <text className="pr-detail" x={CX} y="438" textAnchor="middle" fill="#9fb0d0" fontSize="10" aria-live="polite">{DETAILS[active]}</text>
 
       {STATS.map(([value, label], i) => (
         <g key={label} transform={`translate(${144 + i * 180} 474)`} textAnchor="middle">
-          <text fill="#f4f5fa" fontSize="17" fontWeight="700">{value}</text>
-          <text y="15" fill="#6f8fc4" fontSize="8">{label}</text>
+          <text className="pr-stat-val" fill="#f4f5fa" fontSize="17" fontWeight="700">{value}</text>
+          <text className="pr-stat-lbl" y="15" fill="#6f8fc4" fontSize="8">{label}</text>
         </g>
       ))}
     </svg>
