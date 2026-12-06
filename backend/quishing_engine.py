@@ -430,11 +430,11 @@ def evaluate_m3_early_fusion(
 
         # 2. Tokenize and Pad Sequence to (1, 180)
         # Canonically normalize string to strip scheme and www. so the prefix shortcut does not bias predictions
-        from tensorflow.keras.preprocessing.sequence import pad_sequences
+        from tflite_helpers import pad_sequences_np
         clean_text = re.sub(r'^[a-zA-Z]+://', '', str(payload_text).strip())
         clean_text = re.sub(r'^www\.', '', clean_text, flags=re.IGNORECASE)
         seqs = tokenizer.texts_to_sequences([clean_text])
-        seq_tensor = pad_sequences(seqs, maxlen=180, padding="post", truncating="post")
+        seq_tensor = pad_sequences_np(seqs, maxlen=180, padding="post", truncating="post")
 
         # 3. Model Forward Pass (using JIT-compiled predict for ~200x faster inference)
         import ml_services
@@ -558,11 +558,11 @@ def evaluate_quish_cross_edl(
 
         # 2. Tokenize and Pad Sequence to (1, 180)
         # Canonically normalize string to strip scheme and www. so the prefix shortcut does not bias predictions
-        from tensorflow.keras.preprocessing.sequence import pad_sequences
+        from tflite_helpers import pad_sequences_np
         clean_text = re.sub(r'^[a-zA-Z]+://', '', str(payload_text).strip())
         clean_text = re.sub(r'^www\.', '', clean_text, flags=re.IGNORECASE)
         seqs = tokenizer.texts_to_sequences([clean_text])
-        seq_tensor = pad_sequences(seqs, maxlen=180, padding="post", truncating="post")
+        seq_tensor = pad_sequences_np(seqs, maxlen=180, padding="post", truncating="post")
 
         # 3. Model Forward Pass (V2 model returns [alpha, density_gate])
         raw_out = model.predict([img_tensor, seq_tensor], verbose=0)

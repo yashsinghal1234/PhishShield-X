@@ -93,8 +93,15 @@ def load_ai_models():
             except Exception as e:
                 print(f"Error loading email_model.pkl: {e}")
 
-        # 3. URL Character Tokenizer
+        # 3. URL Character Tokenizer (prefer pure-Python JSON config to avoid importing TensorFlow)
+        tokenizer_json_path = os.path.join(BASE_DIR, "tokenizer_config.json")
         tokenizer_path = os.path.join(BASE_DIR, "tokenizer.pkl")
+        if os.path.exists(tokenizer_json_path) and tokenizer is None:
+            try:
+                from tflite_helpers import SimpleCharTokenizer
+                tokenizer = SimpleCharTokenizer.from_json(tokenizer_json_path)
+            except Exception as e:
+                print(f"Error loading tokenizer_config.json: {e}")
         if os.path.exists(tokenizer_path) and tokenizer is None:
             try:
                 with open(tokenizer_path, "rb") as handle:
@@ -158,8 +165,10 @@ def ensure_models_loaded():
         load_ai_models()
 
 def get_compiled_deep_predict():
-    """Returns an XLA/oneDNN JIT-compiled predict function for 70x faster neural inference."""
+    """Returns an XLA/oneDNN JIT-compiled predict function for Keras, or None for LiteRT/TFLite."""
     global _compiled_deep_predict
+    if getattr(deep_phish_model, "is_tflite", False):
+        return None
     if _compiled_deep_predict is None and deep_phish_model is not None:
         try:
             import tensorflow as tf
@@ -172,8 +181,10 @@ def get_compiled_deep_predict():
     return _compiled_deep_predict
 
 def get_compiled_m3_predict():
-    """Returns an XLA/oneDNN JIT-compiled predict function for 200x faster M3 multimodal inference."""
+    """Returns an XLA/oneDNN JIT-compiled predict function for Keras, or None for LiteRT/TFLite."""
     global _compiled_m3_predict
+    if getattr(m3_early_fusion_model, "is_tflite", False):
+        return None
     if _compiled_m3_predict is None and m3_early_fusion_model is not None:
         try:
             import tensorflow as tf
@@ -188,28 +199,28 @@ def get_compiled_m3_predict():
 def warmup_models():
     """Triggers one-time JIT compilation and graph warmup during boot so live user requests are instant."""
     try:
+        from tflite_helpers import pad_sequences_np
         ensure_models_loaded()
         if url_model:
             url_model.predict_proba(["https://google.com"])
         ensure_deep_phish_loaded()
         if deep_phish_model and tokenizer:
-            import tensorflow as tf
-            from tensorflow.keras.preprocessing.sequence import pad_sequences
             seq = tokenizer.texts_to_sequences(["https://google.com"])
-            X = pad_sequences(seq, maxlen=180)
+            X = pad_sequences_np(seq, maxlen=180)
             fn = get_compiled_deep_predict()
             if fn is not None:
+                import tensorflow as tf
                 fn(tf.constant(X, dtype=tf.int32))
             else:
                 deep_phish_model(X, training=False)
         ensure_m3_loaded()
         if m3_early_fusion_model and tokenizer:
-            import tensorflow as tf
-            v_dummy = tf.constant(np.zeros((1, 64, 64, 1), dtype=np.float32))
-            l_dummy = tf.constant(np.zeros((1, 180), dtype=np.int32))
+            v_dummy = np.zeros((1, 64, 64, 1), dtype=np.float32)
+            l_dummy = np.zeros((1, 180), dtype=np.int32)
             fn_m3 = get_compiled_m3_predict()
             if fn_m3 is not None:
-                fn_m3(v_dummy, l_dummy)
+                import tensorflow as tf
+                fn_m3(tf.constant(v_dummy, dtype=tf.float32), tf.constant(l_dummy, dtype=tf.int32))
             else:
                 m3_early_fusion_model([v_dummy, l_dummy], training=False)
         print("AI Detection Models warmed up and compiled for ultra-fast serving!")
@@ -217,13 +228,23 @@ def warmup_models():
         print(f"Model warmup notice: {e}")
 
 def ensure_deep_phish_loaded():
-    """Lazily load Deep PhishNet model on first use to reduce startup memory."""
+    """Lazily load Deep PhishNet model on first use (prefers lightweight LiteRT/TFLite)."""
     global deep_phish_model
     if deep_phish_model is not None:
         return
     ENABLE_DEEP_PHISH = os.getenv("ENABLE_DEEP_PHISH", "true").lower() in ("true", "1", "yes")
     if not ENABLE_DEEP_PHISH:
         return
+    tflite_path = os.path.join(BASE_DIR, "deep_phish_model.tflite")
+    if os.path.exists(tflite_path):
+        try:
+            from tflite_helpers import TFLiteDeepPhishWrapper
+            deep_phish_model = TFLiteDeepPhishWrapper(tflite_path)
+            print("Loaded Deep PhishNet TFLite model (lazy) successfully!")
+            gc.collect()
+            return
+        except Exception as e:
+            print(f"TFLite Deep PhishNet load notice (falling back to Keras): {e}")
     deep_path = os.path.join(BASE_DIR, "deep_phish_model.h5")
     if not os.path.exists(deep_path):
         return
@@ -237,13 +258,23 @@ def ensure_deep_phish_loaded():
         print(f"Error loading deep_phish_model.h5: {e}")
 
 def ensure_m3_loaded():
-    """Lazily load M3 Early Fusion model on first use to reduce startup memory."""
+    """Lazily load M3 Early Fusion model on first use (prefers lightweight LiteRT/TFLite)."""
     global m3_early_fusion_model
     if m3_early_fusion_model is not None:
         return
     ENABLE_M3_FUSION = os.getenv("ENABLE_M3_FUSION", "true").lower() in ("true", "1", "yes")
     if not ENABLE_M3_FUSION:
         return
+    tflite_path = os.path.join(BASE_DIR, "m3_early_fusion_model.tflite")
+    if os.path.exists(tflite_path):
+        try:
+            from tflite_helpers import TFLiteM3Wrapper
+            m3_early_fusion_model = TFLiteM3Wrapper(tflite_path)
+            print("Loaded M3 Early Fusion TFLite model (lazy) successfully!")
+            gc.collect()
+            return
+        except Exception as e:
+            print(f"TFLite M3 load notice (falling back to Keras): {e}")
     m3_weights_path = os.path.join(BASE_DIR, "m3_early_fusion_weights.weights.h5")
     if not os.path.exists(m3_weights_path):
         return
@@ -654,13 +685,13 @@ def detect_url_phishing(url: str) -> dict:
     ensure_deep_phish_loaded()
     if deep_phish_model and tokenizer:
         try:
-            import tensorflow as tf
-            from tensorflow.keras.preprocessing.sequence import pad_sequences
+            from tflite_helpers import pad_sequences_np
             sequences = tokenizer.texts_to_sequences([url])
             input_len = deep_phish_model.input_shape[1] if (hasattr(deep_phish_model, 'input_shape') and deep_phish_model.input_shape[1]) else 180
-            X_seq = pad_sequences(sequences, maxlen=input_len)
+            X_seq = pad_sequences_np(sequences, maxlen=input_len)
             fast_fn = get_compiled_deep_predict()
             if fast_fn is not None:
+                import tensorflow as tf
                 deep_prob = float(fast_fn(tf.constant(X_seq, dtype=tf.int32)).numpy()[0][0])
             else:
                 deep_prob = float(deep_phish_model(X_seq, training=False).numpy()[0][0])
