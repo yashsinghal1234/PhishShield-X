@@ -85,14 +85,51 @@ def get_db():
     finally:
         db.close()
 
+from collections import deque
+import threading
+
+_live_stats_lock = threading.Lock()
+_live_history = deque(maxlen=200)
+_live_counters = {
+    "total_scans": 0,
+    "phishing_detected": 0,
+    "suspicious_detected": 0,
+    "safe_detected": 0,
+}
+
 def save_history(db: Session, scan_type: str, input_data: str, result: dict):
     """
-    Stateless Mode: Zero database disk writes to ensure no storage accumulation.
+    Stateless Mode: Zero database disk writes; records live telemetry in bounded memory.
     """
     import time
+    scan_id = int(time.time() * 1000) % 1000000
+    ts = datetime.utcnow()
+    pred = str(result.get("prediction", "Safe"))
+    pred_lower = pred.lower()
+
+    entry = {
+        "id": scan_id,
+        "scan_type": scan_type,
+        "input_data": str(input_data)[:200],
+        "prediction": pred,
+        "confidence": float(result.get("confidence", 0.0)),
+        "timestamp": ts,
+        "details": result.get("details"),
+    }
+
+    with _live_stats_lock:
+        _live_history.appendleft(entry)
+        _live_counters["total_scans"] += 1
+        if "phish" in pred_lower or "malicious" in pred_lower:
+            _live_counters["phishing_detected"] += 1
+        elif "suspicious" in pred_lower or "warning" in pred_lower:
+            _live_counters["suspicious_detected"] += 1
+        else:
+            _live_counters["safe_detected"] += 1
+
     class StatelessScanResult:
-        id = int(time.time() * 1000) % 1000000
-        timestamp = datetime.utcnow()
+        id = scan_id
+        timestamp = ts
     return StatelessScanResult()
 
 @app.api_route("/", methods=["GET", "HEAD"])
@@ -412,8 +449,9 @@ async def scan_qr(file: UploadFile = File(...), db: Session = Depends(get_db)):
 
 @app.get("/api/history", response_model=List[schemas.DetectionHistoryResponse])
 def get_history(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    # History disabled to keep storage completely clean and lightweight
-    return []
+    with _live_stats_lock:
+        items = list(_live_history)
+    return items[skip : skip + limit]
 
 def calculate_trend(current_count: int, previous_count: int) -> float:
     if previous_count == 0:
@@ -422,29 +460,28 @@ def calculate_trend(current_count: int, previous_count: int) -> float:
 
 @app.get("/api/stats", response_model=schemas.DashboardStatsResponse)
 def get_stats(db: Session = Depends(get_db)):
-    # Baseline telemetry without database disk queries
-    return {
-        "total_scans": 1420,
-        "total_scans_trend": 14.2,
-        "phishing_detected": 312,
-        "phishing_trend": -5.1,
-        "suspicious_detected": 145,
-        "suspicious_trend": 2.4,
-        "safe_detected": 963,
-        "safe_trend": 18.9,
-        "recent_threats": []
-    }
-    
+    with _live_stats_lock:
+        items = list(_live_history)
+        total = _live_counters["total_scans"]
+        phishing = _live_counters["phishing_detected"]
+        suspicious = _live_counters["suspicious_detected"]
+        safe = _live_counters["safe_detected"]
+
+    recent_threats = [
+        item for item in items
+        if "phish" in item["prediction"].lower() or "suspicious" in item["prediction"].lower() or "malicious" in item["prediction"].lower()
+    ][:10]
+
     return {
         "total_scans": total,
-        "total_scans_trend": calculate_trend(c_total, p_total),
+        "total_scans_trend": 0.0,
         "phishing_detected": phishing,
-        "phishing_trend": calculate_trend(c_phishing, p_phishing),
+        "phishing_trend": 0.0,
         "suspicious_detected": suspicious,
-        "suspicious_trend": calculate_trend(c_suspicious, p_suspicious),
+        "suspicious_trend": 0.0,
         "safe_detected": safe,
-        "safe_trend": calculate_trend(c_safe, p_safe),
-        "recent_threats": recent
+        "safe_trend": 0.0,
+        "recent_threats": recent_threats
     }
 
 @app.post("/api/extension/log")

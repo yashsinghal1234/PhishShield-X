@@ -1656,7 +1656,7 @@ def get_osint_data(url: str, ssl_info: dict = None, geo_info: dict = None) -> di
         raw_body = scheme_match.group(2)
         if raw_scheme in ('http', 'https'):
             clean_url = raw_url
-            protocol_str = "TLS 1.3 / HTTPS (Encrypted)" if raw_scheme == 'https' else "HTTP (Unencrypted / Cleartext)"
+            protocol_str = "HTTPS (Encrypted)" if raw_scheme == 'https' else "HTTP (Unencrypted / Cleartext)"
         else:
             norm_proto = 'https' if 's' in raw_scheme else 'http'
             clean_url = f"{norm_proto}://{raw_body}"
@@ -1734,13 +1734,10 @@ def get_osint_data(url: str, ssl_info: dict = None, geo_info: dict = None) -> di
                 osint["location"] = f"{geo_data.get('city', '')}, {geo_data.get('country', '')}".strip(", ")
                 org = geo_data.get('org', '').strip()
                 isp = geo_data.get('isp', '').strip()
-                osint["hosting_provider"] = org if org else (isp if isp else "Cloud CDN / Distributed")
+                osint["hosting_provider"] = org if org else (isp if isp else None)
                 
                 as_info = geo_data.get("as", "").strip()
-                if as_info:
-                    osint["asn"] = as_info
-                else:
-                    osint["asn"] = "AS-Distributed (Anycast)"
+                osint["asn"] = as_info if as_info else None
         except Exception as e:
             print(f"OSINT error: {e}")
     else:
