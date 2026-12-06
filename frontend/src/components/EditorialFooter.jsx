@@ -364,14 +364,14 @@ export default function EditorialFooter({ onLaunchScan }) {
       {/* =========================================================================
           VERY BOTTOM TERMINAL METADATA SUB-BAR
           ========================================================================= */}
-      <div className="border-b border-l border-r border-[#1E2533] bg-[#07090E] px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-[10.5px] font-['Silkscreen'] tracking-[0.14em] uppercase text-white/40">
+      <div className="border-b border-l border-r border-[#1E2533] bg-[#07090E] px-3 sm:px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-[8px] sm:text-[10.5px] font-['Silkscreen'] tracking-[0.06em] sm:tracking-[0.14em] uppercase text-white/40">
 
         <div className="flex items-center gap-3">
           <span>© SHADOWLENS AI, 2026</span>
           <span className="text-white/15 hidden md:inline">::::::::::::::::::::::::::</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-white/50">
+        <div className="flex flex-nowrap items-center justify-center gap-2.5 sm:gap-6 text-white/50 whitespace-nowrap">
           <span>ALL RIGHTS RESERVED</span>
           <Link to="/terms" className="hover:text-white transition-colors">TERMS OF USE</Link>
           <Link to="/privacy" className="hover:text-white transition-colors">PRIVACY POLICY</Link>

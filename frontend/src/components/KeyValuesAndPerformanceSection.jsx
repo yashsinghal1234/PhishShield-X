@@ -48,15 +48,15 @@ export default function KeyValuesAndPerformanceSection() {
 
   return (
     <section className="w-full space-y-16 sm:space-y-24 py-10 sm:py-16 select-none font-['Plus_Jakarta_Sans'] text-[#0A0D14] dark:text-white">
-      
+
       {/* =========================================================================
           BLOCK 1: [ N.01/11 ] > KEY VALUE
           ========================================================================= */}
       <div className="space-y-8 sm:space-y-10">
-        
+
         {/* Top Header Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
-          
+
           <div className="space-y-3">
             {/* Editorial Slash Headline */}
             <h2 className="text-2xl sm:text-4xl md:text-5xl font-normal tracking-tight leading-[1.15]">
@@ -83,7 +83,7 @@ export default function KeyValuesAndPerformanceSection() {
 
         {/* 3-Column Architecture Feature Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-[#242424] border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#121212] shadow-sm">
-          
+
           {/* Card 1: Smart Processing */}
           <div className="p-7 sm:p-9 flex flex-col justify-between min-h-[380px] sm:min-h-[420px] group transition-colors hover:bg-slate-50/50 dark:hover:bg-[#181818]/70">
             <div>
@@ -142,7 +142,7 @@ export default function KeyValuesAndPerformanceSection() {
                           return (
                             <polygon
                               key={`v-${row}-${col}`}
-                              points={`${x},${y} ${x+6},${y-3.4} ${x+12},${y} ${x+6},${y+3.4}`}
+                              points={`${x},${y} ${x + 6},${y - 3.4} ${x + 12},${y} ${x + 6},${y + 3.4}`}
                               fill={shade}
                               stroke="#0033CC"
                               strokeWidth="0.5"
@@ -158,7 +158,7 @@ export default function KeyValuesAndPerformanceSection() {
                           return (
                             <polygon
                               key={`top-${row}-${col}`}
-                              points={`${x},${y} ${x+6},${y-3.4} ${x+12},${y} ${x+6},${y+3.4}`}
+                              points={`${x},${y} ${x + 6},${y - 3.4} ${x + 12},${y} ${x + 6},${y + 3.4}`}
                               fill="#60A5FA"
                               stroke="#0047FF"
                               strokeWidth="0.5"
@@ -239,10 +239,10 @@ export default function KeyValuesAndPerformanceSection() {
           BLOCK 2: [ N.02/11 ] > PERFORMANCE
           ========================================================================= */}
       <div className="space-y-8 sm:space-y-10 pt-8 sm:pt-12">
-        
+
         {/* Top Header & 2x2 Metric Matrix Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+
           {/* Left Title & CTA */}
           <div className="lg:col-span-7 space-y-4">
             <h2 className="text-2xl sm:text-4xl md:text-5xl font-normal tracking-tight leading-[1.15]">
@@ -266,7 +266,7 @@ export default function KeyValuesAndPerformanceSection() {
 
           {/* Right 2x2 Metric Grid */}
           <div className="lg:col-span-5 grid grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-[#242424] border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#121212]">
-            
+
             {/* Metric 1 */}
             <div className="p-5 sm:p-6 flex flex-col justify-center">
               <span className="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono">
@@ -314,14 +314,14 @@ export default function KeyValuesAndPerformanceSection() {
         {/* =========================================================================
             HIGH DENSITY TELEMETRY HISTOGRAM BAR CHART
             ========================================================================= */}
-        <div className="border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#0A0A0A] p-6 sm:p-8 pt-8 sm:pt-10 relative overflow-hidden shadow-sm">
-          
+        <div className="border border-slate-200 dark:border-[#242424] bg-white dark:bg-[#0A0A0A] p-3.5 sm:p-8 pt-6 sm:pt-10 relative overflow-hidden shadow-sm">
+
           {/* Subtle dotted grid texture in background */}
           <div className="absolute inset-0 opacity-[0.04] pointer-events-none bg-[radial-gradient(circle_at_center,_#0047FF_1px,_transparent_1px)] bg-[size:12px_12px]" />
 
           {/* Histogram Bar Display Container with Y-Axis Guidelines */}
-          <div className="relative w-full h-[180px] sm:h-[220px] flex items-end justify-between gap-[1px] sm:gap-[2px]">
-            
+          <div className="relative w-full h-[155px] sm:h-[220px] flex items-end justify-between gap-[1.5px] sm:gap-[2px]">
+
             {/* Background Y-Axis Horizontal Guide Reference Lines */}
             <div className="absolute inset-0 pointer-events-none flex flex-col justify-between opacity-30 text-[9px] font-mono text-slate-400 dark:text-slate-600">
               <div className="border-b border-dashed border-slate-300 dark:border-slate-800 w-full flex justify-end pr-1">
@@ -341,15 +341,14 @@ export default function KeyValuesAndPerformanceSection() {
               return (
                 <div
                   key={`bar-${idx}`}
-                  className="flex-1 flex items-end h-full group/bar relative z-10"
+                  className={`flex-1 ${idx % 2 === 1 ? 'hidden sm:flex' : 'flex'} items-end h-full group/bar relative z-10`}
                 >
                   <div
                     style={{ height: `${h}%` }}
-                    className={`w-full transition-all duration-300 ${
-                      isPhishShield
-                        ? 'bg-[#0047FF] hover:bg-[#38BDF8]'
-                        : 'bg-slate-200 dark:bg-slate-800/80 hover:bg-slate-300'
-                    }`}
+                    className={`w-full transition-all duration-300 ${isPhishShield
+                      ? 'bg-[#0047FF] hover:bg-[#38BDF8]'
+                      : 'bg-slate-200 dark:bg-slate-800/80 hover:bg-slate-300'
+                      }`}
                   />
                 </div>
               );
@@ -376,7 +375,7 @@ export default function KeyValuesAndPerformanceSection() {
           </div>
 
           {/* Bottom X-Axis Tick Labels */}
-          <div className="flex justify-between pt-4 mt-2 border-t border-slate-100 dark:border-[#1E2533] text-[10px] font-mono text-slate-400 dark:text-slate-600">
+          <div className="flex justify-between pt-2.5 sm:pt-4 mt-2 border-t border-slate-100 dark:border-[#1E2533] text-[9px] sm:text-[10px] font-mono text-slate-400 dark:text-slate-600">
             <span>0</span>
             <span>100</span>
             <span>200</span>

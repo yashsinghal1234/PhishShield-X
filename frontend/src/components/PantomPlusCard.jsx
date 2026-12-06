@@ -79,11 +79,11 @@ export default function PantomPlusCard({ onLaunchScan, className = '' }) {
         </p>
 
         {/* 4. Action Pill Buttons */}
-        <div className="flex flex-wrap items-center gap-1 sm:gap-2 mt-1.5 sm:mt-3">
+        <div className="flex flex-nowrap items-center gap-0.5 sm:gap-2 mt-1.5 sm:mt-3">
           <button
             type="button"
             onClick={onLaunchScan}
-            className="px-1.5 sm:px-3.5 py-0.5 sm:py-1.5 rounded-full bg-white text-[#0A0D14] text-[5.5px] sm:text-[12px] font-semibold hover:bg-white/90 transition-all cursor-pointer shadow-sm"
+            className="px-1 sm:px-3.5 py-0.5 sm:py-1.5 rounded-full bg-white text-[#0A0D14] text-[4.5px] sm:text-[12px] font-semibold whitespace-nowrap hover:bg-white/90 transition-all cursor-pointer shadow-sm"
           >
             Inspect Target
           </button>
@@ -91,7 +91,7 @@ export default function PantomPlusCard({ onLaunchScan, className = '' }) {
           <button
             type="button"
             onClick={onLaunchScan}
-            className="px-1.5 sm:px-3.5 py-0.5 sm:py-1.5 rounded-full bg-white/10 text-white/85 text-[5.5px] sm:text-[12px] font-medium border border-white/15 hover:bg-white/20 transition-all cursor-pointer"
+            className="px-1 sm:px-3.5 py-0.5 sm:py-1.5 rounded-full bg-white/10 text-white/85 text-[4.5px] sm:text-[12px] font-medium whitespace-nowrap border border-white/15 hover:bg-white/20 transition-all cursor-pointer"
           >
             Live Sandbox &rarr;
           </button>
