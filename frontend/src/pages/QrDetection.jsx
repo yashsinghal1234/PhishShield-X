@@ -187,8 +187,8 @@ export default function QrDetection() {
         </p>
       </div>
 
-      {/* 3D Gradient Ribbons + Centerpiece macOS Folder - Full Screen Edge-to-Edge */}
-      <div className="w-screen relative left-1/2 -translate-x-1/2 overflow-hidden mt-8 sm:mt-12 mb-2">
+      {/* 3D Gradient Ribbons + Centerpiece macOS Folder - Full Width on Mobile, Edge-to-Edge on Desktop */}
+      <div className="-mx-4 sm:mx-0 sm:w-screen sm:relative sm:left-1/2 sm:-translate-x-1/2 overflow-hidden mt-6 sm:mt-12 mb-2">
         <GradientRibbonFolder
           file={file}
           preview={preview}

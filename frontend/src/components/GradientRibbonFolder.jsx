@@ -51,7 +51,7 @@ export default function GradientRibbonFolder({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`group relative w-full min-h-[380px] sm:min-h-[420px] overflow-hidden flex flex-col items-center justify-center select-none transition-all duration-300 ${
+      className={`group relative w-full min-h-[280px] sm:min-h-[420px] overflow-hidden flex flex-col items-center justify-center select-none transition-all duration-300 ${
         isDragOver ? 'bg-white/[0.02]' : ''
       }`}
       style={{
@@ -81,7 +81,7 @@ export default function GradientRibbonFolder({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="none"
-        className="absolute inset-0 w-full h-full pointer-events-none z-0"
+        className="hidden sm:block absolute inset-0 w-full h-full pointer-events-none z-0"
       >
         <defs>
           {/* Gradient 1: Cyan / Emerald Ribbon */}
@@ -418,6 +418,104 @@ export default function GradientRibbonFolder({
       </svg>
 
       {/* =========================================================================
+          MOBILE SVG: PROPORTIONAL RIBBONS & PIPELINE BADGES (Folder stays w-48)
+          ========================================================================= */}
+      <svg
+        viewBox="0 0 380 280"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        preserveAspectRatio="none"
+        className="block sm:hidden absolute inset-0 w-full h-full pointer-events-none z-0"
+      >
+        <defs>
+          <linearGradient id="mRibbonCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#00F5D4" />
+            <stop offset="50%" stopColor="#00BBF9" />
+            <stop offset="100%" stopColor="#4361EE" />
+          </linearGradient>
+          <linearGradient id="mRibbonPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#D946EF" />
+            <stop offset="50%" stopColor="#A855F7" />
+            <stop offset="100%" stopColor="#6366F1" />
+          </linearGradient>
+          <linearGradient id="mRibbonAmber" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FBBF24" />
+            <stop offset="60%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#EA580C" />
+          </linearGradient>
+          <linearGradient id="mRibbonCoral" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FB7185" />
+            <stop offset="50%" stopColor="#F43F5E" />
+            <stop offset="100%" stopColor="#E11D48" />
+          </linearGradient>
+          <linearGradient id="mFlowPipe" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FE70A3" />
+            <stop offset="30%" stopColor="#FE70A3" />
+            <stop offset="55%" stopColor="#FFA048" />
+            <stop offset="80%" stopColor="#FEE140" />
+            <stop offset="100%" stopColor="#A78BFA" />
+          </linearGradient>
+          <filter id="mTubularGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+          <filter id="mPipeGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="1.5" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+
+        {/* Left 4 Converging Ribbons (edge-to-edge from x=-8) */}
+        <path d="M -8 35 C 42 35 65 98 132 114" stroke="url(#mRibbonCyan)" strokeWidth="10" strokeLinecap="round" opacity="0.28" filter="url(#mTubularGlow)" />
+        <path d="M -8 35 C 42 35 65 98 132 114" stroke="url(#mRibbonCyan)" strokeWidth="6" strokeLinecap="round" />
+        <path d="M -8 34.5 C 42 34.5 65 97.5 132 113.5" stroke="#FFFFFF" strokeWidth="1" strokeLinecap="round" opacity="0.35" />
+
+        <path d="M -8 82 C 38 64 62 46 132 112" stroke="url(#mRibbonPurple)" strokeWidth="10" strokeLinecap="round" opacity="0.28" filter="url(#mTubularGlow)" />
+        <path d="M -8 82 C 38 64 62 46 132 112" stroke="url(#mRibbonPurple)" strokeWidth="6.5" strokeLinecap="round" />
+        <path d="M -8 81.5 C 38 63.5 62 45.5 132 111.5" stroke="#FFFFFF" strokeWidth="1" strokeLinecap="round" opacity="0.3" />
+
+        <path d="M -8 148 C 42 148 72 106 132 118" stroke="url(#mRibbonAmber)" strokeWidth="9.5" strokeLinecap="round" opacity="0.26" filter="url(#mTubularGlow)" />
+        <path d="M -8 148 C 42 148 72 106 132 118" stroke="url(#mRibbonAmber)" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M -8 147.5 C 42 147.5 72 105.5 132 117.5" stroke="#FFFFFF" strokeWidth="1" strokeLinecap="round" opacity="0.35" />
+
+        <path d="M -8 202 C 45 202 72 164 132 122" stroke="url(#mRibbonCoral)" strokeWidth="11" strokeLinecap="round" opacity="0.3" filter="url(#mTubularGlow)" />
+        <path d="M -8 202 C 45 202 72 164 132 122" stroke="url(#mRibbonCoral)" strokeWidth="6.5" strokeLinecap="round" />
+        <path d="M -8 201.5 C 45 201.5 72 163.5 132 121.5" stroke="#FFFFFF" strokeWidth="1" strokeLinecap="round" opacity="0.35" />
+
+        {/* Right Pipeline Connector Pipes (clean spacing, zero overlap with badges) */}
+        <g filter="url(#mPipeGlow)">
+          <path d="M 248 118 L 256 118 Q 261 118 261 108 L 261 54 Q 261 45 266 45 L 270 45" stroke="url(#mFlowPipe)" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <path d="M 261 86 L 261 186 Q 261 195 265 195 L 268 195" stroke="url(#mFlowPipe)" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <path d="M 310 195 L 318 195 Q 324 195 324 186 L 324 99 Q 324 90 329 90 L 332 90" stroke="url(#mFlowPipe)" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <path d="M 370 90 L 372 90 Q 375 90 375 98 L 375 186 Q 375 195 371 195 L 368 195" stroke="url(#mFlowPipe)" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <circle cx="261" cy="135" r="3" fill="#080A10" stroke="#FE70A3" strokeWidth="1.2" />
+          <circle cx="261" cy="135" r="1.2" fill="#FE70A3" />
+          <circle cx="324" cy="142" r="3" fill="#080A10" stroke="#FFA048" strokeWidth="1.2" />
+          <circle cx="324" cy="142" r="1.2" fill="#FFA048" />
+          <circle cx="375" cy="142" r="3" fill="#080A10" stroke="#FEE140" strokeWidth="1.2" />
+          <circle cx="375" cy="142" r="1.2" fill="#FEE140" />
+        </g>
+
+        {/* Compact Mobile Pipeline Badges (safe margin from right edge) */}
+        <g>
+          <rect x="270" y="35" width="40" height="19" rx="7" fill="#FE70A3" />
+          <text x="290" y="47.5" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontSize="8" fontWeight="800" fill="#080A10">Decode</text>
+        </g>
+        <g>
+          <rect x="268" y="185" width="42" height="19" rx="7" fill="#FFA048" />
+          <text x="289" y="197.5" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontSize="8" fontWeight="800" fill="#080A10">Analyze</text>
+        </g>
+        <g>
+          <rect x="332" y="80" width="38" height="19" rx="7" fill="#FEE140" />
+          <text x="351" y="92.5" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontSize="8" fontWeight="800" fill="#080A10">Verify</text>
+        </g>
+        <g>
+          <rect x="330" y="185" width="38" height="19" rx="7" fill="#A78BFA" />
+          <text x="349" y="197.5" textAnchor="middle" fontFamily="'Plus Jakarta Sans', sans-serif" fontSize="8" fontWeight="800" fill="#080A10">Shield</text>
+        </g>
+      </svg>
+
+      {/* =========================================================================
           THE MACOS FROSTED FOLDER (Positioned at Convergence Point)
           ========================================================================= */}
       <div className="relative z-10 flex flex-col items-center justify-center my-auto pt-0">
@@ -425,20 +523,20 @@ export default function GradientRibbonFolder({
         {/* Only clicking directly on the folder (or text below) triggers file selection */}
         <div
           onClick={handleClick}
-          className="relative w-48 sm:w-56 h-36 sm:h-40 mb-4 transition-transform duration-300 hover:scale-105 cursor-pointer"
+          className="relative w-32 sm:w-56 h-24 sm:h-40 mb-2.5 sm:mb-4 transition-transform duration-300 hover:scale-105 cursor-pointer"
         >
           
           {/* Back folder tab + base layer */}
-          <div className="absolute inset-0 rounded-[22px] bg-[#222630] shadow-2xl border border-white/10 overflow-hidden">
+          <div className="absolute inset-0 rounded-[16px] sm:rounded-[22px] bg-[#222630] shadow-2xl border border-white/10 overflow-hidden">
             {/* Top-left folder tab */}
-            <div className="absolute top-0 left-0 w-28 h-7 bg-[#2E3340] rounded-tl-[20px] rounded-tr-[14px]" />
+            <div className="absolute top-0 left-0 w-20 sm:w-28 h-5 sm:h-7 bg-[#2E3340] rounded-tl-[14px] sm:rounded-tl-[20px] rounded-tr-[10px] sm:rounded-tr-[14px]" />
           </div>
 
           {/* Inner Documents peeking out from the folder pocket */}
-          <div className="absolute inset-x-5 top-2 h-24 pointer-events-none transition-transform duration-300 ease-out group-hover:-translate-y-3">
+          <div className="absolute inset-x-3 sm:inset-x-5 top-1.5 sm:top-2 h-16 sm:h-24 pointer-events-none transition-transform duration-300 ease-out group-hover:-translate-y-3">
             {preview ? (
               /* Live QR image thumbnail inserted as the main sheet inside the folder */
-              <div className="absolute inset-x-3 top-0 h-28 rounded-xl bg-white shadow-xl p-2 flex items-center justify-center border border-slate-200 overflow-hidden transform rotate-[-1deg]">
+              <div className="absolute inset-x-2 sm:inset-x-3 top-0 h-16 sm:h-28 rounded-lg sm:rounded-xl bg-white shadow-xl p-1.5 sm:p-2 flex items-center justify-center border border-slate-200 overflow-hidden transform rotate-[-1deg]">
                 <img
                   src={preview}
                   alt="Selected QR Preview"
@@ -448,13 +546,13 @@ export default function GradientRibbonFolder({
             ) : (
               <>
                 {/* Back paper sheet (slightly tilted left) */}
-                <div className="absolute left-3 right-12 top-1 h-24 rounded-xl bg-[#E8EDF5] shadow-sm transform -rotate-3 border border-white/40 p-2.5 flex flex-col gap-1.5 opacity-90">
-                  <div className="w-9 h-1.5 rounded-full bg-slate-300" />
-                  <div className="w-18 h-1 rounded-full bg-slate-300/60" />
+                <div className="absolute left-1.5 sm:left-3 right-8 sm:right-12 top-1 h-14 sm:h-24 rounded-lg sm:rounded-xl bg-[#E8EDF5] shadow-sm transform -rotate-3 border border-white/40 p-1.5 sm:p-2.5 flex flex-col gap-1 sm:gap-1.5 opacity-90">
+                  <div className="w-6 sm:w-9 h-1 sm:h-1.5 rounded-full bg-slate-300" />
+                  <div className="w-10 sm:w-18 h-1 rounded-full bg-slate-300/60" />
                 </div>
 
                 {/* Front paper sheet (slightly tilted right with mini doc lines) */}
-                <div className="absolute left-9 right-3 top-0 h-26 rounded-xl bg-white shadow-md transform rotate-2 border border-slate-200 p-3 flex flex-col justify-between">
+                <div className="absolute left-6 sm:left-9 right-1.5 sm:right-3 top-0 h-16 sm:h-26 rounded-lg sm:rounded-xl bg-white shadow-md transform rotate-2 border border-slate-200 p-2 sm:p-3 flex flex-col justify-between">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-1.5">
                       <QrCode size={12} className="text-[#0047FF]" />
@@ -470,7 +568,7 @@ export default function GradientRibbonFolder({
           </div>
 
           {/* Front Folder Pocket (Dark matte frosted cover with smooth rounded curve) */}
-          <div className="absolute inset-x-0 bottom-0 h-28 sm:h-32 rounded-[22px] bg-gradient-to-b from-[#343946] via-[#262A34] to-[#1C1F26] border border-white/10 shadow-2xl flex flex-col justify-between p-4 overflow-hidden">
+          <div className="absolute inset-x-0 bottom-0 h-[72px] sm:h-32 rounded-[16px] sm:rounded-[22px] bg-gradient-to-b from-[#343946] via-[#262A34] to-[#1C1F26] border border-white/10 shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 overflow-hidden">
             
             {/* Subtle top bevel light reflection */}
             <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
@@ -481,13 +579,13 @@ export default function GradientRibbonFolder({
             {/* Bottom App Micro-Badges (Matching Drive/Notion badges in reference image) */}
             <div className="relative z-10 flex items-center -space-x-1.5">
               {/* Badge 1: PhishShield Blue Security Shield */}
-              <div className="h-7 w-7 rounded-lg bg-[#0047FF] ring-2 ring-[#1C1F26] flex items-center justify-center shadow-md text-white">
-                <ShieldCheck size={15} />
+              <div className="h-5 w-5 sm:h-7 sm:w-7 rounded-md sm:rounded-lg bg-[#0047FF] ring-2 ring-[#1C1F26] flex items-center justify-center shadow-md text-white">
+                <ShieldCheck size={12} className="sm:w-[15px] sm:h-[15px]" />
               </div>
 
               {/* Badge 2: Dark Cyber QR Matrix Badge */}
-              <div className="h-7 w-7 rounded-lg bg-[#0A0D14] ring-2 ring-[#1C1F26] flex items-center justify-center shadow-md text-[#38BDF8] border border-white/10">
-                <QrCode size={14} />
+              <div className="h-5 w-5 sm:h-7 sm:w-7 rounded-md sm:rounded-lg bg-[#0A0D14] ring-2 ring-[#1C1F26] flex items-center justify-center shadow-md text-[#38BDF8] border border-white/10">
+                <QrCode size={11} className="sm:w-[14px] sm:h-[14px]" />
               </div>
             </div>
           </div>
@@ -495,11 +593,11 @@ export default function GradientRibbonFolder({
         </div>
 
         {/* Labels directly below the folder (clicking also triggers selection) */}
-        <div onClick={handleClick} className="text-center space-y-1 relative z-10 cursor-pointer">
-          <h3 className="font-['Plus_Jakarta_Sans'] text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-[#38BDF8] transition-colors">
+        <div onClick={handleClick} className="text-center space-y-0.5 sm:space-y-1 relative z-10 cursor-pointer">
+          <h3 className="font-['Plus_Jakarta_Sans'] text-sm sm:text-lg font-bold tracking-tight text-white group-hover:text-[#38BDF8] transition-colors">
             {file ? file.name : 'Upload QR Code'}
           </h3>
-          <p className="text-xs font-normal text-white/60 flex items-center justify-center gap-1.5">
+          <p className="text-[10px] sm:text-xs font-normal text-white/60 flex items-center justify-center gap-1 sm:gap-1.5">
             {file ? (
               <>
                 <span className="font-mono text-emerald-400">Click to change file</span>
