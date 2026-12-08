@@ -342,7 +342,7 @@ export default function EmailDetection() {
       {/* =========================================================================
           THE VINTAGE CRT COMPUTER TERMINAL (CENTERPIECE)
           ========================================================================= */}
-      <div className="w-full max-w-[270px] sm:max-w-[580px] mx-auto select-none">
+      <div className="w-full max-w-[310px] sm:max-w-[580px] mx-auto select-none">
         
         {/* Outer Beige Monitor Case */}
         <div
@@ -367,7 +367,7 @@ export default function EmailDetection() {
             setTagPalette((prev) => getRandomTagPalette(prev?.bg));
           }}
           onMouseLeave={() => setIsCursorInside(false)}
-          className={`relative group rounded-t-[18px] sm:rounded-t-[32px] bg-[#DDD9C8] p-2.5 sm:p-6 border-t-2 border-l-2 border-[#FFFFFF] border-r-4 border-b-4 border-[#8B8676] shadow-2xl transition-all duration-300 overflow-hidden cursor-none [&_*]:!cursor-none ${
+          className={`relative group rounded-t-[20px] sm:rounded-t-[32px] bg-[#DDD9C8] p-3 sm:p-6 border-t-2 border-l-2 border-[#FFFFFF] border-r-4 border-b-4 border-[#8B8676] shadow-2xl transition-all duration-300 overflow-hidden cursor-none [&_*]:!cursor-none ${
             !file && !loading ? 'hover:shadow-blue-900/30' : ''
           } ${isDragOver ? 'ring-4 ring-cyan-400 scale-[1.01]' : ''}`}
         >
@@ -384,7 +384,7 @@ export default function EmailDetection() {
             
             {/* The CRT Glass Screen Display (Rich Luminous Blue Screen) */}
             <div
-              className={`relative rounded-lg sm:rounded-xl overflow-hidden min-h-[155px] sm:min-h-[340px] flex flex-col items-center justify-center p-2.5 sm:p-6 text-center transition-all duration-300 ${
+              className={`relative rounded-lg sm:rounded-xl overflow-hidden min-h-[185px] sm:min-h-[340px] flex flex-col items-center justify-center p-3 sm:p-6 text-center transition-all duration-300 ${
                 isDragOver
                   ? 'bg-gradient-to-b from-[#0055FF] via-[#0040E0] to-[#0028A8] ring-4 ring-cyan-300'
                   : 'bg-gradient-to-b from-[#0040E0] via-[#002D9C] to-[#001D78] shadow-[inset_0_0_45px_rgba(0,71,255,0.35)]'
@@ -432,7 +432,7 @@ export default function EmailDetection() {
                   
                   {/* Interactive Envelope Housing */}
                   <div
-                    className="relative w-28 sm:w-60 h-18 sm:h-38 flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="relative w-32 sm:w-60 h-22 sm:h-38 flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.03]"
                     style={{ perspective: '1000px' }}
                   >
                     {/* 1. Envelope Interior / Back Base */}
@@ -548,11 +548,11 @@ export default function EmailDetection() {
                   </div>
 
                   {/* Monospace Screen Prompt */}
-                  <div className="mt-2 sm:mt-4 relative z-20 space-y-0.5 sm:space-y-1">
-                    <span className="font-['Silkscreen'] text-[9px] sm:text-sm uppercase tracking-wider text-white font-extrabold block drop-shadow-md">
+                  <div className="mt-2.5 sm:mt-4 relative z-20 space-y-0.5 sm:space-y-1">
+                    <span className="font-['Silkscreen'] text-[9.5px] sm:text-sm uppercase tracking-wider text-white font-extrabold block drop-shadow-md">
                       {isDragOver ? '⚡ RELEASE TO SCAN PAYLOAD ⚡' : 'CLICK ENVELOPE OR DROP FILE'}
                     </span>
-                    <p className="text-[8.5px] sm:text-[11px] font-mono text-blue-100/90 font-medium">
+                    <p className="text-[9px] sm:text-[11px] font-mono text-blue-100/90 font-medium">
                       Supports: .EML • .MSG • .PDF • .TXT • .MBOX
                     </p>
                   </div>

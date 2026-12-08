@@ -26,64 +26,7 @@
 ### 1. End-to-End Multi-Signal Ingestion & Defense Pipeline Map
 The diagram below maps the multi-modal routing flow across URL, QR image, and email/document submission vectors:
 
-```mermaid
-flowchart TD
-    User([User / API Request / Security Gateway]) --> Ingest{Input Modality}
-    
-    %% ----------------- URL VECTOR -----------------
-    Ingest -->|URL String| U0["[Stage 0] Pre-Flight Whitelist Triage (<1ms)"]
-    U0 -->|Top 100k Whitelist Hit| U_Safe["✅ Verdict: 100% SAFE (Whitelist Override)"]
-    U0 -->|Not Whitelisted| U1["[Stage 1] Typosquatting & Levenshtein Brand Check"]
-    U1 --> U2["[Stage 2] Dual-Branch AI Engine"]
-    
-    subgraph U_AI ["Dual-Branch AI Engine"]
-        U2A["Branch A: Deep Semantic Model\n(Conv1D + BiGRU + Multi-Head Attention)"]
-        U2B["Branch B: 34-Feature Tabular Model\n(Shannon Entropy, TLD, Lexical Tokens)"]
-        U2A & U2B --> U2_Ens["Ensemble Probability (P_ML)"]
-    end
-    U2 --> U_AI
-    U_AI --> U3["[Stage 3] Parallel OSINT & Continuous Trust Decay"]
-    
-    subgraph U_OSINT ["Live Threat Intelligence & Infrastructure"]
-        U3A["VirusTotal v3 REST (70+ AV Engines)"]
-        U3B["Google Safe Browsing v4 Lookup"]
-        U3C["WHOIS Saturated Logarithmic Trust Curve\nT(d) = max_discount * ln(1+d) / ln(1+D_mature)"]
-        U3D["SSL Certificate Transparency Freshness (<3d)"]
-    end
-    U3 --> U_OSINT
-    U_OSINT --> U4["[Stage 4] Three-Tier Dynamic Conflict Resolution"]
-    
-    %% ----------------- QR VECTOR -----------------
-    Ingest -->|QR Code Image| Q0["[Stage 0] Robust Dual-Engine Decoder"]
-    
-    subgraph Q_CV ["Multi-Pipeline Computer Vision Engine"]
-        Q0A["Contrast Enhancement (CLAHE 8x8)"]
-        Q0B["White Quiet-Zone Border Padding"]
-        Q0C["Inverted Dark-Mode QR Variants"]
-        Q0D["PyZbar + OpenCV QRCodeDetectorAruco"]
-    end
-    Q0 --> Q_CV
-    Q_CV --> Q1["[Stage 1] Visual Geometry & Logo Occlusion Analysis"]
-    Q_CV --> Q2["[Stage 2] High-Risk Protocol Profiler (WIFI, UPI, SMSTO, DATA)"]
-    Q_CV --> Q3["[Stage 3] Recursive Multi-Hop URL Redirect Unroller"]
-    Q_CV --> Q4["[Stage 4] M3 Multimodal Early Fusion Neural Network"]
-    Q1 & Q2 & Q3 & Q4 --> Q_Fused["[Stage 5] Multimodal Decision Fusion Engine"]
-    
-    %% ----------------- EMAIL & PDF VECTOR -----------------
-    Ingest -->|.EML / .MSG / .PDF Document| E0["[Stage 0] Unified Ingestion Router"]
-    
-    subgraph E_Forensics ["Email & PDF Document Forensics Engine"]
-        E0 -->|Email Stream| E0A["Cryptographic Header Verification (SPF, DKIM, DMARC)"]
-        E0A --> E0B["Envelope Return-Path vs From Mismatch Detector"]
-        E0 -->|PDF Document| E0C["pypdf Stream Ingestion & Font / Object Extractor"]
-        E0C --> E0D["Embedded URI / Link Harvester & Embedded QR Detector"]
-        E0B & E0D --> E0E["Body Semantic TF-IDF NLP + Coercion Heuristics (Urgent Payroll/Tax)"]
-    end
-    E0E --> E_Fused["[Stage 3] Social Engineering Verdict Synthesis"]
-    
-    %% ----------------- UNIFIED OUTPUT -----------------
-    U4 & Q_Fused & E_Fused --> FinalOut["[Output Layer] Forensic Threat Card & JSON API Response"]
-```
+![PhishShield-X System Architecture](./phishshield_blue.svg)
 
 ---
 
@@ -109,7 +52,7 @@ flowchart TD
 * **24/7 Keep-Alive Automation**: Features a dedicated GitHub Actions cron heartbeat ([`.github/workflows/keep_alive.yml`](.github/workflows/keep_alive.yml)) that pings the lightweight `/health` endpoint every 10 minutes to prevent container sleep.
 
 ### 4. 📬 Direct Security Inquiries, Legal Pages & Interactive Dossier (`/docs`)
-* **Archival Dossier & Embedded IEEE Paper**: Interactive multi-tab specification folder (`/docs`) featuring the full 5-page **Quish-EDL** IEEE manuscript (`?tab=paper`), live **Mermaid.js** 3-vector pipeline flowchart with zoom controls, and empirical benchmark charts & tables (Tables I–VI).
+* **Archival Dossier & Embedded IEEE Paper**: Interactive multi-tab specification folder (`/docs`) featuring the full 5-page **Quish-EDL** IEEE manuscript (`?tab=paper`), static **SVG** 3-vector architecture diagram with zoom controls, and empirical benchmark charts & tables (Tables I–VI).
 * **Real-Time Footer Telemetry & Direct Extension Download**: Live `/health` engine status indicator, real persisted scan counter (`Threats Evaluated`), one-click `phishshield-extension.zip` download, and dedicated **Terms of Use** (`/terms`) and **Privacy Policy** (`/privacy`) pages.
 * **Contact Modal**: Direct communication channels, GitHub repository links, and `mailto` routing to `singhalyash307@gmail.com`.
 
@@ -146,7 +89,7 @@ Evaluated across a full **5-Fold Stratified Cross-Validation Protocol** with str
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend UI** | React 19, Vite, Tailwind CSS, Mermaid.js, Lucide Icons, Recharts, Editorial Dark (`#0D0D0D`) |
+| **Frontend UI** | React 19, Vite, Tailwind CSS, Lucide Icons, Recharts, Editorial Dark (`#0D0D0D`) |
 | **Backend API** | FastAPI, Python 3.11, Uvicorn, SQLAlchemy |
 | **Document Processing** | `pypdf`, Python `email` package, RFC 822 MIME parsers |
 | **Deep Learning** | TensorFlow 2.15+, Keras 3, Evidential Dirichlet Custom Loss Layers |
