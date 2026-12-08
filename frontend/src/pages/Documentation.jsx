@@ -39,8 +39,19 @@ export default function Documentation() {
     }
   }, [tabParam]);
   const [currentPage, setCurrentPage] = useState(1); // 1 to maxPages
-  const [mobileFlap, setMobileFlap] = useState('spec'); // 'spec' | 'evidence' for mobile view
+  const [mobileSelectedDoc, setMobileSelectedDoc] = useState(null); // null = mobile index, string = open stamp doc
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
   const [isFlipping, setIsFlipping] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const update = () => setIsMobileView(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
   const [sheetOrder, setSheetOrder] = useState(['main', 'excerpt', 'receipt']); // stacking order (last is top)
   const [positions, setPositions] = useState({
     main: { x: 0, y: 0 },
@@ -60,6 +71,117 @@ export default function Documentation() {
   };
 
   const maxPages = tabMaxPages[activeTab] || 3;
+  const showPage = (tab, page) => activeTab === tab && currentPage === page;
+
+  const [mobileStampIndex, setMobileStampIndex] = useState(1);
+
+  const getVisualForPage = (tab, page) => {
+    if ((tab === 'paper' && page === 1) || (tab === 'edl' && page === 2)) {
+      return { visual: 'architecture', title: 'Multimodal System Architecture' };
+    }
+    if ((tab === 'paper' && page === 2) || (tab === 'edl' && page === 4)) {
+      return { visual: 'benchmark', title: 'Ablation Ladder & Generalization' };
+    }
+    if ((tab === 'paper' && page === 3) || (tab === 'quishing' && page === 2)) {
+      return { visual: 'family', title: 'Attack-Family Uncertainty & Calibration' };
+    }
+    if (tab === 'paper' && page === 4) {
+      return { visual: 'multiseed', title: 'Multi-Seed Stability & Factorial Study' };
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    setMobileStampIndex(1);
+  }, [activeTab, mobileSelectedDoc]);
+
+  const swipeRef = useRef({ startX: 0, startY: 0, active: false, lockedHorizontal: false });
+  const swipeTimerRef = useRef(null);
+  const [swipeOffsetX, setSwipeOffsetX] = useState(0);
+  const [swipePhase, setSwipePhase] = useState('idle'); // 'idle' | 'dragging' | 'exiting' | 'entering'
+
+  useEffect(() => {
+    return () => {
+      if (swipeTimerRef.current) clearTimeout(swipeTimerRef.current);
+    };
+  }, []);
+
+  const triggerStampSwipe = (direction) => {
+    if (swipePhase === 'exiting') return;
+    const totalStamps = mobileStamps.length;
+    if (totalStamps <= 1) {
+      setSwipePhase('idle');
+      setSwipeOffsetX(0);
+      return;
+    }
+    if (swipeTimerRef.current) clearTimeout(swipeTimerRef.current);
+
+    setSwipePhase('exiting');
+    setSwipeOffsetX(direction * 420);
+
+    swipeTimerRef.current = setTimeout(() => {
+      const nextIdx =
+        direction < 0
+          ? mobileStampIndex < totalStamps
+            ? mobileStampIndex + 1
+            : 1
+          : mobileStampIndex > 1
+            ? mobileStampIndex - 1
+            : totalStamps;
+      setMobileStampIndex(nextIdx);
+      const nextStamp = mobileStamps[nextIdx - 1];
+      if (nextStamp) {
+        setCurrentPage(nextStamp.page);
+      }
+      setSwipePhase('entering');
+      setSwipeOffsetX(0);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setSwipePhase('idle');
+        });
+      });
+    }, 230);
+  };
+
+  const handleStampTouchStart = (e) => {
+    if (!isMobileView || swipePhase === 'exiting' || !e.touches || e.touches.length === 0) return;
+    swipeRef.current = {
+      startX: e.touches[0].clientX,
+      startY: e.touches[0].clientY,
+      active: true,
+      lockedHorizontal: false,
+    };
+  };
+
+  const handleStampTouchMove = (e) => {
+    if (!isMobileView || !swipeRef.current.active || swipePhase === 'exiting' || !e.touches || e.touches.length === 0) return;
+    const dx = e.touches[0].clientX - swipeRef.current.startX;
+    const dy = e.touches[0].clientY - swipeRef.current.startY;
+    if (!swipeRef.current.lockedHorizontal) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        swipeRef.current.lockedHorizontal = true;
+      } else {
+        return;
+      }
+    }
+    setSwipePhase('dragging');
+    setSwipeOffsetX(dx);
+  };
+
+  const handleStampTouchEnd = () => {
+    if (!isMobileView || !swipeRef.current.active) return;
+    const wasHorizontal = swipeRef.current.lockedHorizontal;
+    swipeRef.current.active = false;
+    swipeRef.current.lockedHorizontal = false;
+    if (!wasHorizontal) return;
+
+    if (Math.abs(swipeOffsetX) > 65 && maxPages > 1) {
+      triggerStampSwipe(swipeOffsetX < 0 ? -1 : 1);
+    } else {
+      setSwipePhase('idle');
+      setSwipeOffsetX(0);
+    }
+  };
 
   // Determine if the active tab/page has an attached diagram, chart, or table for the left flap
   const leftVisual =
@@ -122,6 +244,9 @@ export default function Documentation() {
   };
 
   const handleTouchStart = (sheetId, e) => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      return;
+    }
     if (e.target.closest('button') || e.target.closest('a') || e.target.closest('pre')) {
       return;
     }
@@ -205,54 +330,421 @@ export default function Documentation() {
   const dossierTabs = [
     {
       id: 'edl',
+      letter: 'a',
       label: 'Evidential Core',
       fileNo: 'File #01',
       color: 'bg-[#E11D48]', // Crimson/Coral Tab
       hoverColor: 'hover:bg-[#BE123C]',
-      category: 'Mathematical Foundations'
+      category: 'Mathematical Foundations',
+      pages: [
+        'Evidential Deep Learning',
+        'Dynamic Routing & Detonation',
+        'Bayes Loss & Regularization',
+        'Empirical Calibration Benchmarks',
+      ],
     },
     {
       id: 'quishing',
+      letter: 'b',
       label: 'QuishNet-v2 Matrix',
       fileNo: 'File #02',
       color: 'bg-[#1D4ED8]', // Cobalt Blue Tab
       hoverColor: 'hover:bg-[#1E40AF]',
-      category: 'Vision Decoders'
+      category: 'Vision Decoders',
+      pages: [
+        'Symbology Ingestion Pipeline',
+        'ViT Patch Attention & Decal Tampering',
+        'Multi-Hop Redirect Unfolding & Fusion',
+      ],
     },
     {
       id: 'lexical',
+      letter: 'c',
       label: 'Lexical Ingestion',
       fileNo: 'File #03',
       color: 'bg-[#0D9488]', // Teal Tab
       hoverColor: 'hover:bg-[#0F766E]',
-      category: '34-Dim OSINT'
+      category: '34-Dim OSINT',
+      pages: [
+        '34-Dim Lexical Acoustics & Entropy',
+        'Infrastructure & ASN Profiling',
+        'Cryptographic TLS & Homoglyph Defense',
+      ],
     },
     {
       id: 'api',
+      letter: 'd',
       label: 'Telemetry & Endpoints',
       fileNo: 'File #04',
       color: 'bg-[#4F46E5]', // Indigo Tab
       hoverColor: 'hover:bg-[#4338CA]',
-      category: 'Client Schemas'
+      category: 'Client Schemas',
+      pages: [
+        'URL Threat Detection API',
+        'Multimodal Barcode & Email Endpoints',
+        'Headless Detonation & Telemetry Streaming',
+      ],
     },
     {
       id: 'paper',
+      letter: 'e',
       label: 'Research Paper',
       fileNo: 'File #05',
       color: 'bg-[#0284C7]', // Sky Blue Tab
       hoverColor: 'hover:bg-[#0369A1]',
-      category: 'Quish-EDL Paper & Figures'
+      category: 'Quish-EDL Paper & Figures',
+      pages: [
+        'Quish-EDL: Multimodal Visual-Lexical Architecture',
+        'Theoretical Formulation & Cross-Dataset Results',
+        'Empirical Calibration & Zero-Day Evidence Leakage',
+        'Production 3-Tier Active Learning & Trust Decay',
+        'Open Science, Conclusion & IEEE References',
+      ],
     }
   ];
 
+  const activeTabObj = dossierTabs.find((t) => t.id === activeTab) || dossierTabs[0];
+  const activePageTitle = activeTabObj.pages[currentPage - 1] || activeTabObj.pages[0];
+
+  // Mobile stamp deck: each text page plus a separate stamp for any page with graphs/diagrams/tables
+  const mobileStamps = [];
+  for (let p = 1; p <= maxPages; p++) {
+    mobileStamps.push({
+      type: 'text',
+      page: p,
+      title: activeTabObj.pages[p - 1] || activeTabObj.pages[0],
+      visual: null,
+    });
+    const visualInfo = getVisualForPage(activeTab, p);
+    if (visualInfo) {
+      mobileStamps.push({
+        type: 'visual',
+        page: p,
+        title: visualInfo.title,
+        visual: visualInfo.visual,
+      });
+    }
+  }
+  const safeMobileStampIndex = Math.min(mobileStampIndex, mobileStamps.length || 1);
+  const activeMobileStamp = mobileStamps[safeMobileStampIndex - 1] || mobileStamps[0];
+  const isMobileVisualStamp = isMobileView && activeMobileStamp?.type === 'visual';
+
   return (
-    <div className="w-full min-h-screen bg-[#07090E] text-white font-['Plus_Jakarta_Sans'] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-6 sm:py-10 select-none">
+    <div className="min-h-screen bg-transparent lg:bg-[#07090E] text-white font-['Plus_Jakarta_Sans'] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-6 sm:py-10 select-none">
+      <style>{`
+        @media (max-width: 1023px) {
+          .stamp-edge-top {
+            background-image: radial-gradient(circle at 10px 0px, transparent 6px, #EAEAE6 6.5px);
+            background-size: 20px 10px;
+            background-repeat: repeat-x;
+          }
+          .stamp-edge-bottom {
+            background-image: radial-gradient(circle at 10px 10px, transparent 6px, #EAEAE6 6.5px);
+            background-size: 20px 10px;
+            background-repeat: repeat-x;
+          }
+          .stamp-edge-left {
+            background-image: radial-gradient(circle at 0px 10px, transparent 6px, #EAEAE6 6.5px);
+            background-size: 10px 20px;
+            background-repeat: repeat-y;
+          }
+          .stamp-edge-right {
+            background-image: radial-gradient(circle at 10px 10px, transparent 6px, #EAEAE6 6.5px);
+            background-size: 10px 20px;
+            background-repeat: repeat-y;
+          }
+          /* Swiss Editorial Case-Study Typography & Sky-Blue Highlight Boxes (Mobile Stamp Only) */
+          .mobile-editorial-stamp {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            color: #1F2937;
+          }
+          .mobile-editorial-stamp p,
+          .mobile-editorial-stamp .font-serif,
+          .mobile-editorial-stamp .italic {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+            font-style: normal !important;
+            font-size: 12.5px !important;
+            line-height: 1.55 !important;
+            color: #27272A !important;
+          }
+          .mobile-editorial-stamp > div:first-child {
+            border-left: none !important;
+            padding-left: 0 !important;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+          }
+          .mobile-editorial-stamp .rounded-lg.border,
+          .mobile-editorial-stamp .rounded-xl.border,
+          .mobile-editorial-stamp .rounded-md.border {
+            background-color: #9BD4EC !important;
+            border: none !important;
+            border-radius: 6px !important;
+            padding: 14px !important;
+            box-shadow: none !important;
+            color: #0F172A !important;
+          }
+          .mobile-editorial-stamp .rounded-lg.border > div:first-child,
+          .mobile-editorial-stamp .rounded-xl.border > div:first-child {
+            border-bottom-color: rgba(15, 23, 42, 0.14) !important;
+            color: #0F172A !important;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+            letter-spacing: 0.08em !important;
+            font-weight: 600 !important;
+          }
+          .mobile-editorial-stamp .rounded-lg.border .rounded,
+          .mobile-editorial-stamp .rounded-xl.border .rounded {
+            background-color: rgba(255, 255, 255, 0.42) !important;
+            border: none !important;
+            border-radius: 4px !important;
+          }
+          .mobile-editorial-stamp pre {
+            background-color: #9BD4EC !important;
+            color: #0F172A !important;
+            border: none !important;
+            border-radius: 6px !important;
+          }
+          /* Embedded Visual Sheets (Graphs, Diagrams, Tables) inside Mobile Stamp */
+          .mobile-editorial-visual > div {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            min-height: 0 !important;
+          }
+          .mobile-editorial-visual h2,
+          .mobile-editorial-visual h3,
+          .mobile-editorial-visual h4,
+          .mobile-editorial-visual .font-serif,
+          .mobile-editorial-visual .italic {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+            font-style: normal !important;
+          }
+          .mobile-editorial-visual h3 {
+            font-weight: 300 !important;
+            font-size: 20px !important;
+            line-height: 1.2 !important;
+            letter-spacing: -0.02em !important;
+            color: #141414 !important;
+          }
+          .mobile-editorial-visual .font-mono {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+          }
+          .mobile-editorial-visual .rounded-xl.border,
+          .mobile-editorial-visual .rounded-lg.border,
+          .mobile-editorial-visual .rounded-2xl.border {
+            background-color: rgba(255, 255, 255, 0.72) !important;
+            border: 1px solid rgba(15, 23, 42, 0.08) !important;
+            border-radius: 8px !important;
+            box-shadow: none !important;
+            color: #0F172A !important;
+          }
+          .mobile-editorial-visual table {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+            border-radius: 8px !important;
+            overflow: hidden !important;
+            background-color: #FFFFFF !important;
+          }
+          .mobile-editorial-visual tbody tr {
+            background-color: #FFFFFF !important;
+            border-color: rgba(15, 23, 42, 0.08) !important;
+          }
+          .mobile-editorial-visual tbody tr:nth-child(even) {
+            background-color: #F8FAFC !important;
+          }
+        }
+      `}</style>
 
       {/* =========================================================================
-          HERO TITLE & METADATA (Fragment 17B / System Architecture)
-          Directly under Navbar - clean editorial presentation
+          MOBILE VIEW (< lg) STEP 1: AGENDA / INDEX LIST (Exact Reference Poster Style)
           ========================================================================= */}
-      <div className="max-w-7xl mx-auto mb-10">
+      {mobileSelectedDoc === null && (
+        <div className="lg:hidden max-w-md mx-auto pb-12">
+          <h1 className="text-center font-black text-2xl tracking-tight uppercase text-white mb-4">
+            ARCHITECTURE <span className="text-[#B6F400]">“SPEC”</span>
+          </h1>
+
+          {/* Interlocking Angled Bands (Matching Poster Reference) */}
+          <div className="flex flex-col">
+            {/* BAND 1: Dark Box + Lime Accent */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('edl');
+                setCurrentPage(1);
+                setMobileSelectedDoc('edl');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="relative z-10 w-full text-left bg-transparent text-white border-t border-x border-white/40 px-3.5 pt-4 pb-6 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+            >
+              <div className="w-[88px] shrink-0">
+                <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-white whitespace-nowrap">
+                  EVIDENTIAL
+                </div>
+                <div className="text-[8px] text-white/70 mt-0.5 leading-tight">Dirichlet Core</div>
+              </div>
+              <div className="flex items-start gap-2 flex-1 min-w-0">
+                <span className="text-5xl font-black leading-[0.85] text-white">1</span>
+                <div className="min-w-0">
+                  <div className="font-black text-xs uppercase leading-tight text-white">
+                    EVIDENTIAL DEEP LEARNING
+                  </div>
+                  <div className="text-[9px] font-bold italic text-[#B6F400] mt-0.5">
+                    File #01 · 4 Pages
+                  </div>
+                  <div className="text-[9px] text-white/80 mt-0.5 leading-snug">
+                    • Bayes loss &amp; uncertainty gate<br />
+                    • Calibration benchmarks
+                  </div>
+                </div>
+              </div>
+            </button>
+
+            {/* BAND 2: Lime Green Angled Trapezoid */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('quishing');
+                setCurrentPage(1);
+                setMobileSelectedDoc('quishing');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              style={{ clipPath: 'polygon(0 8%, 100% 0%, 100% 100%, 0 92%)' }}
+              className="relative z-20 -mt-3 w-full text-left bg-[#C4F82A] text-[#07090E] px-3.5 py-6 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+            >
+              <div className="flex items-start gap-2 flex-1 min-w-0">
+                <span className="text-5xl font-black leading-[0.85] text-[#07090E]">2</span>
+                <div className="min-w-0">
+                  <div className="font-black text-xs uppercase leading-tight text-[#07090E]">
+                    QUISHNET-V2 MATRIX
+                  </div>
+                  <div className="text-[9px] font-bold italic text-[#0047FF] mt-0.5">
+                    File #02 · 3 Pages
+                  </div>
+                  <div className="text-[9px] text-[#07090E]/85 mt-0.5 leading-snug">
+                    • ViT patch attention &amp; QR matrix<br />
+                    • Redirect chain unfolding
+                  </div>
+                </div>
+              </div>
+              <div className="w-[88px] shrink-0 text-right">
+                <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-[#07090E] whitespace-nowrap">
+                  QUISHNET
+                </div>
+                <div className="text-[8px] text-[#07090E]/75 mt-0.5 leading-tight">Vision Matrix</div>
+              </div>
+            </button>
+
+            {/* BAND 3: Crisp White Angled Band with Electric Blue Border */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('lexical');
+                setCurrentPage(1);
+                setMobileSelectedDoc('lexical');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              style={{ clipPath: 'polygon(0 0%, 100% 8%, 100% 92%, 0 100%)' }}
+              className="relative z-10 -mt-3 w-full text-left bg-[#F4F4F0] text-[#07090E] border-y-4 border-[#0047FF] px-3.5 py-6 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+            >
+              <div className="w-[88px] shrink-0">
+                <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-[#07090E] whitespace-nowrap">
+                  LEXICAL
+                </div>
+                <div className="text-[8px] text-slate-600 mt-0.5 leading-tight">34-Dim OSINT</div>
+              </div>
+              <div className="flex items-start gap-2 flex-1 min-w-0">
+                <span className="text-5xl font-black leading-[0.85] text-[#07090E]">3</span>
+                <div className="min-w-0">
+                  <div className="font-black text-xs uppercase leading-tight text-[#07090E]">
+                    LEXICAL INGESTION
+                  </div>
+                  <div className="text-[9px] font-bold italic text-[#0047FF] mt-0.5">
+                    File #03 · 3 Pages
+                  </div>
+                  <div className="text-[9px] text-slate-700 mt-0.5 leading-snug">
+                    • Entropy &amp; ASN profiling<br />
+                    • TLS &amp; homoglyph defense
+                  </div>
+                </div>
+              </div>
+            </button>
+
+            {/* BAND 4: Electric Blue Angled Band */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('api');
+                setCurrentPage(1);
+                setMobileSelectedDoc('api');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              style={{ clipPath: 'polygon(0 8%, 100% 0%, 100% 100%, 0 94%)' }}
+              className="relative z-20 -mt-3 w-full text-left bg-[#0047FF] text-white px-3.5 py-6 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+            >
+              <div className="flex items-start gap-2 flex-1 min-w-0">
+                <span className="text-5xl font-black leading-[0.85] text-white">4</span>
+                <div className="min-w-0">
+                  <div className="font-black text-xs uppercase leading-tight text-white">
+                    TELEMETRY &amp; ENDPOINTS
+                  </div>
+                  <div className="text-[9px] font-bold italic text-[#C4F82A] mt-0.5">
+                    File #04 · 3 Pages
+                  </div>
+                  <div className="text-[9px] text-white/90 mt-0.5 leading-snug">
+                    • URL, QR &amp; Email schemas<br />
+                    • Headless detonation API
+                  </div>
+                </div>
+              </div>
+              <div className="w-[88px] shrink-0 text-right">
+                <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-white whitespace-nowrap">
+                  TELEMETRY
+                </div>
+                <div className="text-[8px] text-white/80 mt-0.5 leading-tight">Client APIs</div>
+              </div>
+            </button>
+
+            {/* BAND 5: Dark Research Paper Band */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('paper');
+                setCurrentPage(1);
+                setMobileSelectedDoc('paper');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="relative z-10 -mt-2 w-full text-left bg-transparent text-white border border-white/25 px-3.5 py-5 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+            >
+              <div className="w-[88px] shrink-0">
+                <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-[#38BDF8] whitespace-nowrap">
+                  QUISH PAPER
+                </div>
+                <div className="text-[8px] text-white/70 mt-0.5 leading-tight">IEEE Spec</div>
+              </div>
+              <div className="flex items-start gap-2 flex-1 min-w-0">
+                <span className="text-5xl font-black leading-[0.85] text-[#38BDF8]">5</span>
+                <div className="min-w-0">
+                  <div className="font-black text-xs uppercase leading-tight text-white">
+                    RESEARCH PAPER &amp; FIGURES
+                  </div>
+                  <div className="text-[9px] font-bold italic text-[#C4F82A] mt-0.5">
+                    File #05 · 5 Pages
+                  </div>
+                  <div className="text-[9px] text-white/80 mt-0.5 leading-snug">
+                    • Quish-EDL benchmarks &amp; graphs<br />
+                    • Active learning &amp; references
+                  </div>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          DESKTOP HERO TITLE & METADATA (Fragment 17B / System Architecture)
+          ========================================================================= */}
+      <div className="hidden lg:block max-w-7xl mx-auto mb-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
             <span className="font-mono text-xs text-white/40 tracking-wider block">
@@ -266,63 +758,78 @@ export default function Documentation() {
       </div>
 
       {/* =========================================================================
-          THE BLUE ARCHIVAL DOSSIER CENTERPIECE (TWO-PAGE FOLDER STYLE)
-          Left Flap: Small Artifacts (Pink Excerpt A + Yellow Torn Receipt)
-          Right Flap: Main Documentation Page (White Punched Ledger with Math & Specs)
+          THE BLUE ARCHIVAL DOSSIER CENTERPIECE (TWO-PAGE FOLDER STYLE ON DESKTOP)
+          Mobile (< lg): Clean modern docs layout with horizontal tabs + stacked specs & graphs
           ========================================================================= */}
-      <div className="max-w-[1520px] mx-auto relative pb-20 pr-0 lg:pr-16">
+      {/* =========================================================================
+          DESKTOP ARCHIVAL FOLDER (lg+) + MOBILE STAMP READER (< lg when doc selected)
+          ========================================================================= */}
+      <div className={`max-w-[1520px] mx-auto relative pb-16 sm:pb-20 pr-0 lg:pr-16 ${mobileSelectedDoc === null ? 'hidden lg:block' : 'block'}`}>
 
-        {/* Mobile Dossier Horizontal Tabs (< lg) */}
-        <div className="flex lg:hidden overflow-x-auto pb-3 gap-2 no-scrollbar mb-2 px-1">
-          {dossierTabs.map((tab) => {
-            const isCurrent = activeTab === tab.id;
-            return (
+        {/* Mobile Back Bar (< lg) */}
+        <div className="lg:hidden flex items-center justify-between mb-3">
+          <button
+            type="button"
+            onClick={() => setMobileSelectedDoc(null)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-mono text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <ChevronLeft size={14} />
+            <span>ALL DOCS</span>
+          </button>
+          <span className="font-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+            {activeTabObj.fileNo} // {activeTabObj.category}
+          </span>
+        </div>
+
+        {/* Main Container: Blue Wave Backdrop + Perforated Stamp on mobile, Blue Archival Folder on desktop (lg+) */}
+        <div className="relative rounded-2xl bg-[#0014CC] p-4 sm:p-6 lg:rounded-[36px] lg:bg-[#1053F3] lg:p-9 shadow-2xl lg:min-h-[820px] border border-blue-400/25 overflow-hidden lg:overflow-visible">
+          {/* Mobile Royal-Blue Abstract Ribbon Wave Backdrop (matching stamp reference) */}
+          <svg
+            viewBox="0 0 400 700"
+            preserveAspectRatio="none"
+            className="lg:hidden absolute inset-0 w-full h-full pointer-events-none z-0 opacity-80"
+          >
+            <rect width="400" height="700" fill="#0412B8" />
+            <path d="M-40 90 C 90 10, 210 170, 440 70 L 440 220 C 210 310, 80 150, -40 240 Z" fill="#1928F5" opacity="0.55" />
+            <path d="M-40 260 C 120 180, 250 340, 440 240 L 440 420 C 240 500, 110 340, -40 430 Z" fill="#0A0E6E" opacity="0.6" />
+            <path d="M-40 450 C 100 370, 260 530, 440 430 L 440 620 C 250 700, 100 540, -40 640 Z" fill="#2319E8" opacity="0.5" />
+          </svg>
+
+          {/* Mobile Top Organization Crest Header + Stamp Stack Controls */}
+          <div className="lg:hidden relative z-10 flex items-center justify-between gap-2 pb-3 pt-1">
+            <div className="flex items-center gap-2">
+              <img
+                src="/shadowlens-logo.png"
+                alt="ShadowLens"
+                className="w-6 h-6 rounded-full bg-white/10 p-0.5 object-contain border border-white/25"
+              />
+              <div className="text-[8.5px] font-bold tracking-wider uppercase text-white leading-tight">
+                <div>SHADOWLENS</div>
+                <div className="text-white/75 font-medium">SWIPE STAMPS ({safeMobileStampIndex}/{mobileStamps.length})</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
               <button
-                key={tab.id}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setCurrentPage(1);
-                  bringToFront('main');
-                }}
-                className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl text-white font-mono text-xs uppercase shadow-md transition-all cursor-pointer ${tab.color} ${tab.hoverColor} ${isCurrent ? 'ring-2 ring-white font-bold opacity-100 scale-[1.02]' : 'opacity-80'
-                  }`}
+                type="button"
+                onClick={() => triggerStampSwipe(1)}
+                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                aria-label="Previous Stamp"
               >
-                <span className="font-['Silkscreen'] text-[9px] tracking-wider">{tab.fileNo}</span>
-                <span className="text-[11px] font-sans font-medium">{tab.label}</span>
+                <ChevronLeft size={14} />
               </button>
-            );
-          })}
-        </div>
+              <button
+                type="button"
+                onClick={() => triggerStampSwipe(-1)}
+                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                aria-label="Next Stamp"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
 
-        {/* Mobile Flap Selector (Ledger vs Evidence) */}
-        <div className="flex lg:hidden items-center justify-center p-1 bg-[#1053F3]/50 border border-blue-400/30 rounded-xl mb-3 text-xs font-mono">
-          <button
-            type="button"
-            onClick={() => setMobileFlap('spec')}
-            className={`flex-1 py-2 px-2 rounded-lg text-center font-bold transition-all cursor-pointer ${mobileFlap === 'spec'
-              ? 'bg-white text-slate-900 shadow-md'
-              : 'text-white/80 hover:text-white'
-              }`}
-          >
-            📋 Specification (File 0{activeTab === 'edl' ? '1' : activeTab === 'quishing' ? '2' : activeTab === 'lexical' ? '3' : '4'})
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileFlap('evidence')}
-            className={`flex-1 py-2 px-2 rounded-lg text-center font-bold transition-all cursor-pointer ${mobileFlap === 'evidence'
-              ? 'bg-[#F8A5B2] text-slate-900 shadow-md'
-              : 'text-white/80 hover:text-white'
-              }`}
-          >
-            📑 Evidence Slips (2)
-          </button>
-        </div>
-
-        {/* Main Blue Folder Container */}
-        <div className="relative rounded-[24px] sm:rounded-[36px] bg-[#1053F3] p-4 sm:p-7 lg:p-9 shadow-2xl min-h-[820px] border border-blue-400/25">
-
-          {/* Subtle archival linen texture overlay */}
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FFFFFF_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none rounded-[24px] sm:rounded-[36px]" />
+          {/* Subtle archival linen texture overlay (desktop folder only) */}
+          <div className="hidden lg:block absolute inset-0 opacity-10 bg-[radial-gradient(#FFFFFF_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none rounded-[36px]" />
 
           {/* Center Folder Crease / Spine (3D depth fold between Left & Right flaps) */}
           <div className="hidden lg:block absolute left-1/2 top-0 bottom-0 w-8 -translate-x-1/2 pointer-events-none z-10">
@@ -375,12 +882,10 @@ export default function Documentation() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 relative z-20 items-stretch">
 
             {/* =================================================================
-                LEFT FLAP: SMALL EVIDENCE ARTIFACTS
-                Top: Pink Excerpt A (Security Advisory Bulletin)
-                Bottom: Yellow Torn Audit Slip (Forensic Chain-of-Custody)
+                LEFT FLAP (DESKTOP ONLY)
+                Mobile renders leftVisual directly inside the stamp card below.
                 ================================================================= */}
-            <div className={`flex-col justify-between gap-6 relative min-h-[660px] lg:min-h-[680px] ${mobileFlap === 'evidence' ? 'flex' : 'hidden lg:flex'
-              }`}>
+            <div className="hidden lg:flex flex-col justify-between gap-6 relative lg:min-h-[680px]">
               {leftVisual === 'architecture' ? (
                 <ArchitectureDiagramSheet />
               ) : leftVisual === 'benchmark' ? (
@@ -531,81 +1036,101 @@ export default function Documentation() {
             </div>
 
             {/* =================================================================
-                RIGHT FLAP: PRIMARY WHITE DOSSIER PAGE (PAGINATED SPREAD)
-                Exact same height as left flap, interactive multi-page folding
+                RIGHT FLAP: PRIMARY DOSSIER PAGE (DESKTOP) / TILTED SWIPE STAMP STACK (MOBILE)
                 ================================================================= */}
-            <div className={`relative min-h-[660px] lg:min-h-[680px] flex flex-col ${mobileFlap === 'spec' ? 'flex' : 'hidden lg:flex'
-              }`}>
+            <div className="relative min-h-0 lg:min-h-[680px] flex flex-col order-1 lg:order-2">
               <div
                 onMouseDown={(e) => handleMouseDown('main', e)}
-                onTouchStart={(e) => handleTouchStart('main', e)}
+                onTouchStart={(e) => {
+                  handleTouchStart('main', e);
+                  handleStampTouchStart(e);
+                }}
+                onTouchMove={handleStampTouchMove}
+                onTouchEnd={handleStampTouchEnd}
                 onClick={() => bringToFront('main')}
                 style={{
-                  transform: `translate3d(${positions.main.x}px, ${positions.main.y}px, 0)`,
+                  transform: isMobileView
+                    ? swipePhase === 'entering'
+                      ? 'translate3d(0px, 8px, 0) rotate(2deg) scale(0.96)'
+                      : `translate3d(${swipeOffsetX}px, ${swipePhase === 'exiting' ? 28 : Math.abs(swipeOffsetX) * 0.05}px, 0) rotate(${swipePhase === 'exiting' ? (swipeOffsetX > 0 ? 18 : -18) : swipeOffsetX * 0.06}deg)`
+                    : `translate3d(${positions.main.x}px, ${positions.main.y}px, 0)`,
+                  opacity: isMobileView
+                    ? swipePhase === 'exiting'
+                      ? 0
+                      : swipePhase === 'entering'
+                        ? 0.9
+                        : Math.max(0.35, 1 - Math.abs(swipeOffsetX) / 480)
+                    : 1,
+                  transition: isMobileView
+                    ? swipePhase === 'dragging' || swipePhase === 'entering'
+                      ? 'none'
+                      : 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 210ms ease-out'
+                    : undefined,
                   zIndex: getZIndex('main'),
-                  touchAction: 'none'
                 }}
-                className={`relative rounded-xl sm:rounded-2xl bg-[#FAF9F5] text-[#1A1A1A] p-4 sm:p-7 lg:p-8 shadow-2xl border border-black/10 select-none cursor-grab active:cursor-grabbing min-h-[660px] lg:min-h-[680px] flex flex-col justify-between ${draggingSheet === 'main' ? 'transition-none ring-4 ring-black/15 shadow-2xl' : 'transition-transform duration-200'
+                className={`relative bg-[#EAEAE6] text-[#1A1A1A] mx-2.5 my-2.5 lg:mx-0 lg:my-0 p-5 sm:p-7 lg:rounded-2xl lg:bg-[#FAF9F5] lg:p-8 shadow-2xl border border-black/10 select-text lg:select-none cursor-default lg:cursor-grab lg:active:cursor-grabbing min-h-0 lg:min-h-[680px] flex flex-col justify-between touch-pan-y lg:touch-none ${draggingSheet === 'main' || swipePhase === 'dragging' ? 'ring-4 ring-black/15 shadow-2xl' : ''
                   }`}
               >
+                {/* 4-Sided Postage Stamp Perforation Strips (Mobile only) */}
+                <div className="lg:hidden pointer-events-none absolute -top-[10px] inset-x-0 h-[10px] stamp-edge-top" />
+                <div className="lg:hidden pointer-events-none absolute -bottom-[10px] inset-x-0 h-[10px] stamp-edge-bottom" />
+                <div className="lg:hidden pointer-events-none absolute -left-[10px] inset-y-0 w-[10px] stamp-edge-left" />
+                <div className="lg:hidden pointer-events-none absolute -right-[10px] inset-y-0 w-[10px] stamp-edge-right" />
 
-                {/* 5 Binder Punch Holes along the Left Margin */}
-                <div className="absolute left-2 sm:left-4 top-8 bottom-8 flex flex-col justify-between pointer-events-none">
+                {/* 5 Binder Punch Holes along the Left Margin (Desktop folder only) */}
+                <div className="hidden lg:flex absolute left-4 top-8 bottom-8 flex-col justify-between pointer-events-none">
                   {[...Array(5)].map((_, i) => (
-                    <div key={i} className="w-2.5 sm:w-3.5 h-2.5 sm:h-3.5 rounded-full bg-[#1053F3] shadow-inner border border-black/25" />
+                    <div key={i} className="w-3.5 h-3.5 rounded-full bg-[#1053F3] shadow-inner border border-black/25" />
                   ))}
                 </div>
 
-                {/* Top Section: Header inside White Sheet */}
+                {/* Top Section: Header inside Sheet */}
                 <div>
-                  <div className="flex items-start justify-between border-b border-black/10 pb-3 mb-4 pl-4 sm:pl-7">
+                  {/* Mobile Perforated Stamp Header (< lg) - Swiss Case Study Editorial Style */}
+                  <div className="lg:hidden pb-3 mb-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 bg-[#141414]" />
+                        <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-600">
+                          {activeTabObj.label} · {activeMobileStamp?.type === 'visual' ? 'VISUAL SPEC' : activeTabObj.fileNo}
+                        </span>
+                      </div>
+                      <span className="text-[9.5px] font-medium uppercase tracking-[0.12em] text-slate-500">
+                        {safeMobileStampIndex} / {mobileStamps.length}
+                      </span>
+                    </div>
+
+                    <h2 className="text-left font-light text-[24px] leading-[1.15] tracking-[-0.02em] text-[#141414]">
+                      {activeMobileStamp?.title || activePageTitle}
+                    </h2>
+
+                    <div className="mt-4 pt-3 border-t border-black/10 text-[15px] font-normal text-[#141414]">
+                      {activeMobileStamp?.type === 'visual' ? 'Visual Analysis' : 'Overview'}
+                    </div>
+                  </div>
+
+                  {/* Desktop Archival Ledger Header */}
+                  <div className="hidden lg:flex items-start justify-between border-b border-black/10 pb-3 mb-4 pl-7">
                     <div>
-                      <span className="font-mono text-[9px] sm:text-[9.5px] tracking-widest uppercase text-slate-500 block mb-0.5">
+                      <span className="font-mono text-[9.5px] tracking-widest uppercase text-slate-500 block mb-0.5">
                         PHISHSHIELD-X ARCHITECTURAL SPECIFICATION
                       </span>
-                      <h2 className="font-['Instrument_Serif'] italic text-xl sm:text-2xl md:text-3xl text-slate-900 leading-tight">
-                        {activeTab === 'edl' && (
-                          currentPage === 1 ? 'Evidential Deep Learning' :
-                            currentPage === 2 ? 'Dynamic Routing & Detonation' :
-                              currentPage === 3 ? 'Bayes Loss & Regularization' :
-                                'Empirical Calibration Benchmarks'
-                        )}
-                        {activeTab === 'quishing' && (
-                          currentPage === 1 ? 'Symbology Ingestion Pipeline' :
-                            currentPage === 2 ? 'ViT Patch Attention & Decal Tampering' :
-                              'Multi-Hop Redirect Unfolding & Fusion'
-                        )}
-                        {activeTab === 'lexical' && (
-                          currentPage === 1 ? '34-Dim Lexical Acoustics & Entropy' :
-                            currentPage === 2 ? 'Infrastructure & ASN Profiling' :
-                              'Cryptographic TLS & Homoglyph Defense'
-                        )}
-                        {activeTab === 'api' && (
-                          currentPage === 1 ? 'URL Threat Detection API' :
-                            currentPage === 2 ? 'Multimodal Barcode & Email Endpoints' :
-                              'Headless Detonation & Telemetry Streaming'
-                        )}
-                        {activeTab === 'paper' && (
-                          currentPage === 1 ? 'Quish-EDL: Multimodal Visual-Lexical Architecture' :
-                            currentPage === 2 ? 'Theoretical Formulation & Cross-Dataset Results' :
-                              currentPage === 3 ? 'Empirical Calibration & Zero-Day Evidence Leakage' :
-                                currentPage === 4 ? 'Production 3-Tier Active Learning & Trust Decay' :
-                                  'Open Science, Conclusion & IEEE References'
-                        )}
+                      <h2 className="font-['Instrument_Serif'] italic text-2xl md:text-3xl text-slate-900 leading-tight">
+                        {activePageTitle}
                       </h2>
                     </div>
                   </div>
 
                   {/* Document Body: Curated Content Per Page */}
                   <div
-                    className={`grid grid-cols-1 md:grid-cols-12 gap-5 pl-5 sm:pl-7 pr-5 sm:pr-8 transition-all duration-200 ${isFlipping ? 'opacity-0 scale-[0.98]' : 'opacity-100 scale-100'
+                    className={`mobile-editorial-stamp ${isMobileVisualStamp ? 'hidden lg:grid' : 'grid'} grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 pl-0 lg:pl-7 pr-0 lg:pr-8 transition-all duration-200 ${isFlipping ? 'opacity-0 scale-[0.98]' : 'opacity-100 scale-100'
                       }`}
                   >
 
                     {/* =========================================================
                         TAB 1: EVIDENTIAL DEEP LEARNING (EDL) - 4 PAGES
                         ========================================================= */}
-                    {activeTab === 'edl' && currentPage === 1 && (
+                    {showPage('edl', 1) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -655,7 +1180,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'edl' && currentPage === 2 && (
+                    {showPage('edl', 2) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -695,7 +1220,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'edl' && currentPage === 3 && (
+                    {showPage('edl', 3) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -731,7 +1256,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'edl' && currentPage === 4 && (
+                    {showPage('edl', 4) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -782,7 +1307,7 @@ export default function Documentation() {
                     {/* =========================================================
                         TAB 2: QUISHNET-V2 MATRIX - 3 PAGES
                         ========================================================= */}
-                    {activeTab === 'quishing' && currentPage === 1 && (
+                    {showPage('quishing', 1) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -817,7 +1342,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'quishing' && currentPage === 2 && (
+                    {showPage('quishing', 2) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -853,7 +1378,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'quishing' && currentPage === 3 && (
+                    {showPage('quishing', 3) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -888,7 +1413,7 @@ export default function Documentation() {
                     {/* =========================================================
                         TAB 3: 34-DIM LEXICAL INGESTION - 3 PAGES
                         ========================================================= */}
-                    {activeTab === 'lexical' && currentPage === 1 && (
+                    {showPage('lexical', 1) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -924,7 +1449,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'lexical' && currentPage === 2 && (
+                    {showPage('lexical', 2) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -960,7 +1485,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'lexical' && currentPage === 3 && (
+                    {showPage('lexical', 3) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -999,7 +1524,7 @@ export default function Documentation() {
                     {/* =========================================================
                         TAB 4: TELEMETRY & ENDPOINTS (API) - 3 PAGES
                         ========================================================= */}
-                    {activeTab === 'api' && currentPage === 1 && (
+                    {showPage('api', 1) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -1044,7 +1569,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'api' && currentPage === 2 && (
+                    {showPage('api', 2) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -1093,7 +1618,7 @@ export default function Documentation() {
                       </>
                     )}
 
-                    {activeTab === 'api' && currentPage === 3 && (
+                    {showPage('api', 3) && (
                       <>
                         <div className="md:col-span-4 border-l-2 border-slate-300/80 pl-3 space-y-3 font-mono text-[10px] text-slate-600 leading-relaxed">
                           <p>
@@ -1137,10 +1662,25 @@ export default function Documentation() {
                     )}
 
                   </div>
+
+                  {/* Mobile-only: Separate Stamp Card for Graphs, Diagrams & Tables */}
+                  {isMobileVisualStamp && (
+                    <div className="lg:hidden mobile-editorial-visual">
+                      {activeMobileStamp.visual === 'architecture' ? (
+                        <ArchitectureDiagramSheet />
+                      ) : activeMobileStamp.visual === 'benchmark' ? (
+                        <BenchmarkChartAndTableSheet />
+                      ) : activeMobileStamp.visual === 'family' ? (
+                        <FamilyUncertaintySheet />
+                      ) : activeMobileStamp.visual === 'multiseed' ? (
+                        <MultiSeedAndFactorialSheet />
+                      ) : null}
+                    </div>
+                  )}
                 </div>
 
-                {/* Bottom Section: Footer with Dynamic Multi-Page Folding & Clean Controls */}
-                <div className="mt-auto pt-4 border-t border-black/10 flex flex-col items-center justify-center text-center gap-3 text-slate-600 font-mono text-xs px-4 sm:px-7">
+                {/* Bottom Section: Footer with Dynamic Multi-Page Folding & Clean Controls (Desktop only) */}
+                <div className="hidden lg:flex mt-auto pt-4 border-t border-black/10 flex-col items-center justify-center text-center gap-3 text-slate-600 font-mono text-xs px-4 sm:px-7">
 
                   {/* Left: Project Branding */}
                   <div className="hidden sm:flex items-center gap-2">
@@ -1195,6 +1735,30 @@ export default function Documentation() {
                     </span>
                   </div>
 
+                </div>
+
+                {/* Mobile Blue Stamp Signature Footer (< lg) */}
+                <div className="lg:hidden mt-5">
+                  <div className="bg-[#0014CC] text-white px-4 py-3 flex items-center justify-between gap-2">
+                    <div className="font-black text-xs uppercase tracking-tight leading-tight">
+                      PHISHSHIELD-X<br />({activeTabObj.fileNo})
+                    </div>
+                    <div className="text-[9px] font-medium text-white/90 text-right leading-tight">
+                      Evidential Neural Detection<br />#PHISHSHIELD #{activeTab.toUpperCase()}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-3">
+                    <div className="flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0A0D14]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0014FF]" />
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0014FF]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#1D4ED8]" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0A0D14]" />
+                    </div>
+                  </div>
                 </div>
 
               </div>

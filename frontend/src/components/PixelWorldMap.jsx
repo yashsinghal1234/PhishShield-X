@@ -55,7 +55,7 @@ export default function PixelWorldMap({ className = '' }) {
 
   return (
     <div className={`relative w-full h-full flex items-center justify-center p-2 sm:p-3 select-none pointer-events-none ${className}`}>
-      
+
       {/* Main Vector Stage - Fixed aspect ratio with zero hover shift */}
       <div className="relative w-full h-full flex items-center justify-center">
         <svg
