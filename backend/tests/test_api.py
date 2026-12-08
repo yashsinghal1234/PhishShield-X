@@ -83,3 +83,14 @@ def test_email_raw_header_spoofing_and_anchor_mismatch():
     assert data["domain_alignment"] == "MISMATCH"
     assert data["spf_status"] == "FAIL"
     assert "Header Spoofing" in data["details"] or "Display-Name Spoofing" in data["details"]
+
+
+def test_global_scan_counter_persists_across_scans():
+    before = client.get("/api/stats").json()["total_scans"]
+    resp = client.post(
+        "/api/detect/url",
+        json={"url": "https://nonexistent-phishshield-test-12345.invalid"},
+    )
+    assert resp.status_code == 200
+    after = client.get("/api/stats").json()["total_scans"]
+    assert after == before + 1

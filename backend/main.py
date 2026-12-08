@@ -189,6 +189,35 @@ def save_history(db: Session, scan_type: str, input_data: str, result: dict):
         else:
             _live_counters["safe_detected"] += 1
 
+    # Persist cumulative global scan counters in database (1-row counter table)
+    if db is not None:
+        try:
+            counter = db.query(models.GlobalScanCounter).filter(models.GlobalScanCounter.id == 1).first()
+            if not counter:
+                counter = models.GlobalScanCounter(
+                    id=1,
+                    total_scans=0,
+                    phishing_detected=0,
+                    suspicious_detected=0,
+                    safe_detected=0,
+                )
+                db.add(counter)
+            counter.total_scans = (counter.total_scans or 0) + 1
+            if "phish" in pred_lower or "malicious" in pred_lower:
+                counter.phishing_detected = (counter.phishing_detected or 0) + 1
+            elif "suspicious" in pred_lower or "warning" in pred_lower:
+                counter.suspicious_detected = (counter.suspicious_detected or 0) + 1
+            else:
+                counter.safe_detected = (counter.safe_detected or 0) + 1
+            counter.updated_at = ts
+            db.commit()
+        except Exception as e:
+            logger.warning("Global counter persistence error: %s", e)
+            try:
+                db.rollback()
+            except Exception:
+                pass
+
     class StatelessScanResult:
         id = scan_id
         timestamp = ts
@@ -542,6 +571,16 @@ def get_stats(db: Session = Depends(get_db)):
         phishing = _live_counters["phishing_detected"]
         suspicious = _live_counters["suspicious_detected"]
         safe = _live_counters["safe_detected"]
+
+    try:
+        counter = db.query(models.GlobalScanCounter).filter(models.GlobalScanCounter.id == 1).first()
+        if counter:
+            total = max(total, int(counter.total_scans or 0))
+            phishing = max(phishing, int(counter.phishing_detected or 0))
+            suspicious = max(suspicious, int(counter.suspicious_detected or 0))
+            safe = max(safe, int(counter.safe_detected or 0))
+    except Exception as e:
+        logger.warning("Global counter read error: %s", e)
 
     recent_threats = [
         item for item in items

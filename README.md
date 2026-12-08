@@ -14,10 +14,10 @@
 
 > **PhishShield-X** is a publication-grade, multimodal cybersecurity intelligence platform engineered to detect and neutralize zero-day phishing across **URLs, QR Codes (Quishing), Spoofed Emails (.EML, .MSG), and Malicious Documents (.PDF)**.
 > 
-> * **Production Serving Architecture**: Runs **M3 (Multimodal Early Fusion + Softmax)** for QR image scanning (delivering $94.41\%$ accuracy and a calibrated Expected Calibration Error of $\text{ECE} = 0.0236$), alongside a 34-feature Random Forest + Live OSINT pipeline for standalone URL traffic.
-> * **PDF & Document Forensics Engine**: Integrates automated `pypdf` stream analysis to extract embedded hyperlinks, uncover hidden QR quishing matrices, evaluate font/script obfuscations, and flag fraudulent payroll/invoice coercion markers.
+> * **Production Serving Architecture**: Runs **M3 (Multimodal Early Fusion + Softmax)** for QR image scanning (delivering $94.41\%$ accuracy and a calibrated Expected Calibration Error of $\text{ECE} = 0.0236$), alongside a compressed **1.05 MB XGBoost** 34-feature tabular + Conv1D-BiGRU URL pipeline (`95.46%` test accuracy, `0.9904` ROC-AUC), SSRF-safe **TCP/TLS handshake probing**, and Live OSINT fusion.
+> * **Email, SMTP & Document Forensics Engine**: Integrates automated `pypdf` stream analysis, raw SMTP header spoofing & `SPF`/`DKIM`/`DMARC` verification, display-name brand impersonation detection, HTML anchor-mismatch auditing, embedded URL handshake checks, and 3-tier graduated verdicts.
 > * **Research Discovery (Quish-EDL)**: Rigorously evaluates Dirichlet Subjective Logic Evidential Deep Learning (EDL) on open-set zero-day attacks, establishing the mathematical necessity of Outlier Exposure to prevent open-set spurious evidence leakage.
-> * **Stateless 24/7 Cloud Architecture**: Engineered with a zero-disk footprint (no local SQLite accumulation) to operate flawlessly on cloud free tiers, featuring automated GitHub Actions keep-alive heartbeats and Vercel edge proxy rewrites.
+> * **24/7 Cloud Architecture & Global Telemetry**: Engineered for cloud free tiers with a bounded in-memory telemetry cache, a single-row persistent `GlobalScanCounter` (`Threats Evaluated` across all users), sliding-window IP rate limiting, 10 MB upload guards, and automated GitHub Actions CI + keep-alive heartbeats.
 
 ---
 
@@ -93,13 +93,13 @@ Evaluated across a full **5-Fold Stratified Cross-Validation Protocol** with str
 | **Backend API** | FastAPI, Python 3.11, Uvicorn, SQLAlchemy |
 | **Document Processing** | `pypdf`, Python `email` package, RFC 822 MIME parsers |
 | **Deep Learning** | TensorFlow 2.15+, Keras 3, Evidential Dirichlet Custom Loss Layers |
-| **Machine Learning** | Scikit-Learn, Joblib, NumPy, Pandas, SciPy |
+| **Machine Learning** | XGBoost, Scikit-Learn, Joblib, NumPy, Pandas, SciPy |
 | **Computer Vision** | OpenCV (cv2), PyZbar, ZXing-CPP, CLAHE contrast equalization |
 | **Threat Intel / OSINT** | VirusTotal v3 REST API, Google Safe Browsing v4, Python-WHOIS, SSL Sockets |
 | **Browser Automation** | Playwright headless Chromium for real-time live page rendering |
 | **Browser Extension** | Chrome/Edge Manifest V3, Service Workers, OffscreenCanvas QR finder scanner |
 | **Cloud Hosting** | **Vercel** (Global Edge CDN Frontend) + **Render** (24/7 Keep-Alive Python Backend) |
-| **Automation** | GitHub Actions Keep-Alive Cron Heartbeat (`.github/workflows/keep_alive.yml`) |
+| **Automation & CI** | GitHub Actions CI (`pytest` + Vite build, `.github/workflows/ci.yml`) & Keep-Alive Cron (`.github/workflows/keep_alive.yml`) |
 
 ---
 

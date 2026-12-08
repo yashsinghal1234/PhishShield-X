@@ -59,14 +59,28 @@ export default function EditorialFooter({ onLaunchScan }) {
     }
   });
 
-  // Live backend health check for Engine Status
+  // Live backend health check + global persisted Threats Evaluated counter
   useEffect(() => {
     let cancelled = false;
-    const checkHealth = async () => {
+    const syncGlobalTelemetry = async () => {
       try {
-        const res = await fetch(`${getApiBaseUrl()}/health`);
+        const [healthRes, statsRes] = await Promise.all([
+          fetch(`${getApiBaseUrl()}/health`),
+          fetch(`${getApiBaseUrl()}/api/stats`),
+        ]);
         if (!cancelled) {
-          setEngineStatus(res.ok ? 'Active' : 'Standby');
+          setEngineStatus(healthRes.ok ? 'Active' : 'Standby');
+          if (statsRes.ok) {
+            const statsData = await statsRes.json();
+            if (typeof statsData.total_scans === 'number' && statsData.total_scans >= 0) {
+              setThreatsCount(statsData.total_scans);
+              try {
+                localStorage.setItem('phishshield_real_scans', String(statsData.total_scans));
+              } catch {
+                // ignore storage errors
+              }
+            }
+          }
         }
       } catch {
         if (!cancelled) {
@@ -74,26 +88,34 @@ export default function EditorialFooter({ onLaunchScan }) {
         }
       }
     };
-    checkHealth();
-    const healthTimer = setInterval(checkHealth, 30000);
+    syncGlobalTelemetry();
+    const healthTimer = setInterval(syncGlobalTelemetry, 30000);
     return () => {
       cancelled = true;
       clearInterval(healthTimer);
     };
   }, []);
 
-  // Real Threats Evaluated counter (increments only on completed scans)
+  // Increment immediately on scan completion and sync authoritative global count from /api/stats
   useEffect(() => {
-    const handleScanEvent = () => {
-      setThreatsCount((prev) => {
-        const next = prev + 1;
-        try {
-          localStorage.setItem('phishshield_real_scans', String(next));
-        } catch {
-          // ignore storage errors
+    const handleScanEvent = async () => {
+      setThreatsCount((prev) => prev + 1);
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/api/stats`);
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data.total_scans === 'number' && data.total_scans >= 0) {
+            setThreatsCount(data.total_scans);
+            try {
+              localStorage.setItem('phishshield_real_scans', String(data.total_scans));
+            } catch {
+              // ignore storage errors
+            }
+          }
         }
-        return next;
-      });
+      } catch {
+        // keep optimistic increment if stats fetch fails
+      }
     };
     window.addEventListener('phishshield:scan-complete', handleScanEvent);
 
