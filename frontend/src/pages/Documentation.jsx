@@ -430,7 +430,7 @@ export default function Documentation() {
   const isMobileVisualStamp = isMobileView && activeMobileStamp?.type === 'visual';
 
   return (
-    <div className="min-h-screen bg-transparent lg:bg-[#07090E] text-white font-['Plus_Jakarta_Sans'] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-6 sm:py-10 select-none">
+    <div className="lg:min-h-screen bg-transparent lg:bg-[#07090E] text-white font-['Plus_Jakarta_Sans'] -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 sm:py-6 lg:py-10 select-none">
       <style>{`
         @media (max-width: 1023px) {
           .stamp-edge-top {
@@ -532,10 +532,12 @@ export default function Documentation() {
           .mobile-editorial-visual .rounded-xl.border,
           .mobile-editorial-visual .rounded-lg.border,
           .mobile-editorial-visual .rounded-2xl.border {
-            background-color: rgba(255, 255, 255, 0.72) !important;
-            border: 1px solid rgba(15, 23, 42, 0.08) !important;
-            border-radius: 8px !important;
+            background-color: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
             box-shadow: none !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
             color: #0F172A !important;
           }
           .mobile-editorial-visual table {
@@ -558,7 +560,7 @@ export default function Documentation() {
           MOBILE VIEW (< lg) STEP 1: AGENDA / INDEX LIST (Exact Reference Poster Style)
           ========================================================================= */}
       {mobileSelectedDoc === null && (
-        <div className="lg:hidden max-w-md mx-auto pb-12">
+        <div className="lg:hidden max-w-md mx-auto pb-2">
           <h1 className="text-center font-black text-2xl tracking-tight uppercase text-white mb-4">
             ARCHITECTURE <span className="text-[#B6F400]">“SPEC”</span>
           </h1>
@@ -582,7 +584,7 @@ export default function Documentation() {
                 </div>
                 <div className="text-[8px] text-white/70 mt-0.5 leading-tight">Dirichlet Core</div>
               </div>
-              <div className="flex items-start gap-2 flex-1 min-w-0">
+              <div className="flex items-start gap-2 ml-auto text-left">
                 <span className="text-5xl font-black leading-[0.85] text-white">1</span>
                 <div className="min-w-0">
                   <div className="font-black text-xs uppercase leading-tight text-white">
@@ -652,7 +654,7 @@ export default function Documentation() {
                 </div>
                 <div className="text-[8px] text-slate-600 mt-0.5 leading-tight">34-Dim OSINT</div>
               </div>
-              <div className="flex items-start gap-2 flex-1 min-w-0">
+              <div className="flex items-start gap-2 ml-auto text-left">
                 <span className="text-5xl font-black leading-[0.85] text-[#07090E]">3</span>
                 <div className="min-w-0">
                   <div className="font-black text-xs uppercase leading-tight text-[#07090E]">
@@ -721,7 +723,7 @@ export default function Documentation() {
                 </div>
                 <div className="text-[8px] text-white/70 mt-0.5 leading-tight">IEEE Spec</div>
               </div>
-              <div className="flex items-start gap-2 flex-1 min-w-0">
+              <div className="flex items-start gap-2 ml-auto text-left">
                 <span className="text-5xl font-black leading-[0.85] text-[#38BDF8]">5</span>
                 <div className="min-w-0">
                   <div className="font-black text-xs uppercase leading-tight text-white">
@@ -1087,8 +1089,8 @@ export default function Documentation() {
                 {/* Top Section: Header inside Sheet */}
                 <div>
                   {/* Mobile Perforated Stamp Header (< lg) - Swiss Case Study Editorial Style */}
-                  <div className="lg:hidden pb-3 mb-4">
-                    <div className="flex items-center justify-between mb-3">
+                  <div className={`lg:hidden ${activeMobileStamp?.type === 'visual' ? 'pb-2 mb-3 border-b border-black/10' : 'pb-3 mb-4'}`}>
+                    <div className={`flex items-center justify-between ${activeMobileStamp?.type === 'visual' ? '' : 'mb-3'}`}>
                       <div className="flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 bg-[#141414]" />
                         <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-600">
@@ -1100,13 +1102,17 @@ export default function Documentation() {
                       </span>
                     </div>
 
-                    <h2 className="text-left font-light text-[24px] leading-[1.15] tracking-[-0.02em] text-[#141414]">
-                      {activeMobileStamp?.title || activePageTitle}
-                    </h2>
+                    {activeMobileStamp?.type !== 'visual' && (
+                      <>
+                        <h2 className="text-left font-light text-[24px] leading-[1.15] tracking-[-0.02em] text-[#141414]">
+                          {activeMobileStamp?.title || activePageTitle}
+                        </h2>
 
-                    <div className="mt-4 pt-3 border-t border-black/10 text-[15px] font-normal text-[#141414]">
-                      {activeMobileStamp?.type === 'visual' ? 'Visual Analysis' : 'Overview'}
-                    </div>
+                        <div className="mt-4 pt-3 border-t border-black/10 text-[15px] font-normal text-[#141414]">
+                          Overview
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {/* Desktop Archival Ledger Header */}
