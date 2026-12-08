@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 
@@ -31,6 +31,8 @@ class ScanResponse(BaseModel):
     certificate_age_days: Optional[int] = None
     protocol: Optional[str] = None
     dns_status: Optional[str] = None
+    handshake_status: Optional[str] = None
+    http_status: Optional[int] = None
     entropy: Optional[float] = None
     subdomain_depth: Optional[int] = None
     decoded_url: Optional[str] = None
@@ -73,8 +75,7 @@ class DetectionHistoryResponse(BaseModel):
     timestamp: datetime
     details: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DashboardStatsResponse(BaseModel):
     total_scans: int

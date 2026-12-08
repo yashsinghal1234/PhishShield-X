@@ -1,4 +1,3 @@
-import random
 import math
 import gc
 import time
@@ -13,16 +12,22 @@ import pickle
 from datetime import datetime
 import base64
 from dotenv import load_dotenv
-import cv2
 import numpy as np
 import ssl
 import socket
 import difflib
 from cachetools import TTLCache, cached
 import tldextract
+import threading
+import ipaddress
+import concurrent.futures
 
 # Set global socket timeout to prevent network calls (whois, ssl) from hanging indefinitely
 socket.setdefaulttimeout(1.5)
+
+# Thread-safe cache lock & shared bounded OSINT executor (prevents per-request thread leaks)
+_cache_lock = threading.RLock()
+_osint_executor = concurrent.futures.ThreadPoolExecutor(max_workers=14, thread_name_prefix="osint")
 
 # TTL-aware in-memory caches to prevent stale caching vulnerabilities (e.g. watering-hole compromises)
 # Expirations: 5 minutes (300s) for dynamic resolution & threat feeds; 1 hour (3600s) for WHOIS domain age & GeoIP
@@ -37,8 +42,6 @@ geo_cache = TTLCache(maxsize=500, ttl=3600)
 url_scan_cache = TTLCache(maxsize=500, ttl=300)
 
 load_dotenv()
-
-import threading
 
 # Global model state
 email_model = None
@@ -302,7 +305,7 @@ def extract_etld_plus_one(domain_str: str) -> str:
     except Exception:
         return domain_str.lower()
 
-@cached(cache=dns_cache)
+@cached(cache=dns_cache, lock=_cache_lock)
 def resolve_domain_ip(domain: str):
     try:
         return socket.gethostbyname(domain)
@@ -310,7 +313,24 @@ def resolve_domain_ip(domain: str):
         return None
 
 
-@cached(cache=dns_cache)
+def is_private_or_internal_ip(ip_str: str) -> bool:
+    """Returns True if the IP is private, loopback, link-local, reserved, or multicast (SSRF guard)."""
+    if not ip_str:
+        return False
+    try:
+        ip_obj = ipaddress.ip_address(ip_str)
+        return (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_reserved
+            or ip_obj.is_multicast
+        )
+    except ValueError:
+        return False
+
+
+@cached(cache=dns_cache, lock=_cache_lock)
 def check_port_connectivity(ip: str, port: int = 443, timeout: float = 1.0) -> bool:
     """
     Checks if a given IP is actually reachable on a specific port via TCP connect.
@@ -369,7 +389,7 @@ def _safe_whois(target: str, timeout_sec: float = 1.0):
     return res[0]
 
 
-@cached(cache=whois_cache)
+@cached(cache=whois_cache, lock=_cache_lock)
 def check_domain_age(url: str) -> dict:
     try:
         domain = urllib.parse.urlparse(url).netloc
@@ -402,19 +422,22 @@ def check_domain_age(url: str) -> dict:
     except Exception as e:
         return {"age_days": None, "error": str(e)}
 
-@cached(cache=scrape_cache)
+@cached(cache=scrape_cache, lock=_cache_lock)
 def scrape_for_phishing(url: str) -> dict:
     # A heuristic web scraper with structural DOM inspection
     try:
         domain = urllib.parse.urlparse(url if url.startswith('http') else 'http://' + url).netloc.split(':')[0]
-        if not resolve_domain_ip(domain):
+        domain_ip = resolve_domain_ip(domain)
+        if not domain_ip:
             return {"score": 0, "has_password_field": False, "has_hidden_iframe": False, "error": "Domain does not resolve"}
+        if is_private_or_internal_ip(domain_ip):
+            return {"score": 0, "has_password_field": False, "has_hidden_iframe": False, "error": "Blocked internal/private IP (SSRF guard)"}
 
         if not url.startswith('http'):
             url = 'http://' + url
             
         headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
-        with requests.get(url, headers=headers, timeout=1.0, stream=True) as response:
+        with requests.get(url, headers=headers, timeout=1.0, stream=True, allow_redirects=False) as response:
             chunk = next(response.iter_content(65536), b'')
             content = chunk.decode('utf-8', errors='ignore')
         soup = BeautifulSoup(content, 'html.parser')
@@ -462,7 +485,7 @@ def scrape_for_phishing(url: str) -> dict:
     except Exception as e:
         return {"score": 0, "has_password_field": False, "has_hidden_iframe": False, "error": str(e)}
 
-@cached(cache=vt_cache)
+@cached(cache=vt_cache, lock=_cache_lock)
 def check_virustotal(url: str) -> dict:
     VT_API_KEY = os.getenv("VT_API_KEY")
     if not VT_API_KEY:
@@ -486,7 +509,7 @@ def check_virustotal(url: str) -> dict:
     except Exception as e:
         return {"malicious": 0, "error": str(e)}
 
-@cached(cache=gsb_cache)
+@cached(cache=gsb_cache, lock=_cache_lock)
 def check_google_safe_browsing(url: str) -> dict:
     GSB_API_KEY = os.getenv("GSB_API_KEY")
     if not GSB_API_KEY:
@@ -517,7 +540,7 @@ def check_google_safe_browsing(url: str) -> dict:
     except Exception as e:
         return {"malicious": False, "error": str(e)}
 
-@cached(cache=ssl_cache)
+@cached(cache=ssl_cache, lock=_cache_lock)
 def check_ssl_certificate(url: str) -> dict:
     try:
         domain = urllib.parse.urlparse(url if url.startswith('http') else 'http://' + url).netloc.split(':')[0]
@@ -555,7 +578,135 @@ def check_ssl_certificate(url: str) -> dict:
         return {"is_free_ca": False, "age_days": None, "ssl_issuer": None, "certificate_details": None, "error": str(e)}
 
 
-@cached(cache=geo_cache)
+def probe_url_handshake(target_url: str, domain_ip: str = None) -> dict:
+    """
+    SSRF-safe active network handshake probe:
+    1. Resolves IP (if not provided) and blocks private/loopback/link-local IPs.
+    2. Verifies L4 TCP 3-way handshake on target port (443/80).
+    3. Verifies L5/L6 TLS handshake when HTTPS/443 is used.
+    4. Runs a lightweight HTTP HEAD (no redirects, 1.5s timeout) to inspect live status.
+    """
+    import ipaddress
+
+    parsed = urllib.parse.urlparse(target_url if target_url.startswith("http") else f"https://{target_url}")
+    domain = parsed.netloc.lower().split(":")[0]
+    scheme = (parsed.scheme or "https").lower()
+
+    if not domain:
+        return {
+            "live": False,
+            "tcp_connected": False,
+            "tls_handshake": None,
+            "http_status": None,
+            "redirect_location": None,
+            "ssrf_blocked": False,
+            "error_reason": "INVALID_HOST",
+            "status_label": "FAILED (INVALID_HOST)",
+        }
+
+    ip = domain_ip or resolve_domain_ip(domain)
+    if not ip:
+        return {
+            "live": False,
+            "tcp_connected": False,
+            "tls_handshake": None,
+            "http_status": None,
+            "redirect_location": None,
+            "ssrf_blocked": False,
+            "error_reason": "DNS_NXDOMAIN",
+            "status_label": "FAILED (DNS_NXDOMAIN)",
+        }
+
+    if is_private_or_internal_ip(ip):
+        return {
+            "live": False,
+            "tcp_connected": False,
+            "tls_handshake": None,
+            "http_status": None,
+            "redirect_location": None,
+            "ssrf_blocked": True,
+            "error_reason": "SSRF_PRIVATE_IP",
+            "status_label": "BLOCKED (SSRF_PRIVATE_IP)",
+        }
+
+    primary_port = parsed.port or (443 if scheme == "https" else 80)
+    ports_to_try = [primary_port] + ([80] if primary_port != 80 else [443])
+
+    tcp_connected = False
+    connected_port = None
+    for port in ports_to_try:
+        try:
+            with socket.create_connection((ip, port), timeout=1.5):
+                tcp_connected = True
+                connected_port = port
+                break
+        except Exception:
+            continue
+
+    if not tcp_connected:
+        return {
+            "live": False,
+            "tcp_connected": False,
+            "tls_handshake": None,
+            "http_status": None,
+            "redirect_location": None,
+            "ssrf_blocked": False,
+            "error_reason": "TCP_UNREACHABLE",
+            "status_label": "FAILED (TCP_UNREACHABLE)",
+        }
+
+    tls_handshake = None
+    tls_error = None
+    if connected_port == 443 or scheme == "https":
+        try:
+            try:
+                import certifi
+                ctx = ssl.create_default_context(cafile=certifi.where())
+            except Exception:
+                ctx = ssl.create_default_context()
+            with socket.create_connection((ip, 443), timeout=1.5) as raw_sock:
+                with ctx.wrap_socket(raw_sock, server_hostname=domain):
+                    tls_handshake = True
+        except Exception as e:
+            tls_handshake = False
+            tls_error = str(e)
+
+    http_status = None
+    redirect_location = None
+    try:
+        head_resp = requests.head(
+            target_url,
+            allow_redirects=False,
+            timeout=1.5,
+            headers={"User-Agent": "PhishShieldX-Probe/1.0"},
+        )
+        http_status = head_resp.status_code
+        redirect_location = head_resp.headers.get("Location")
+    except Exception:
+        pass
+
+    parts = ["TCP OK"]
+    if tls_handshake is True:
+        parts.append("TLS OK")
+    elif tls_handshake is False:
+        parts.append("TLS FAIL")
+    if http_status is not None:
+        parts.append(f"HTTP {http_status}")
+
+    return {
+        "live": True,
+        "tcp_connected": True,
+        "tls_handshake": tls_handshake,
+        "tls_error": tls_error,
+        "http_status": http_status,
+        "redirect_location": redirect_location,
+        "ssrf_blocked": False,
+        "error_reason": None,
+        "status_label": f"LIVE ({', '.join(parts)})",
+    }
+
+
+@cached(cache=geo_cache, lock=_cache_lock)
 def get_ip_geolocation(ip: str) -> dict:
     if not ip:
         return {}
@@ -567,7 +718,7 @@ def get_ip_geolocation(ip: str) -> dict:
         pass
     return {}
 
-@cached(cache=url_scan_cache)
+@cached(cache=url_scan_cache, lock=_cache_lock)
 def detect_url_phishing(url: str) -> dict:
     from visual_brand_engine import check_infrastructure_risk, AUTHORIZED_BRAND_DOMAINS
     from features import detect_target_brand, HIGH_RISK_TLDS, SUSPICIOUS_KEYWORDS
@@ -582,12 +733,10 @@ def detect_url_phishing(url: str) -> dict:
         raw_body = scheme_match.group(2)
         if raw_scheme in ('http', 'https'):
             normalized_url = raw_url
-        elif raw_scheme in ('htttps', 'htttp', 'httpt', 'httpps', 'hxxp', 'hxxps', 'htp', 'htpp', 'hhttps'):
-            scheme_anomaly = f"Protocol Syntax Anomaly: Malformed scheme '{raw_scheme}://' (typosquat or evasion technique)"
-            norm_proto = 'https' if 's' in raw_scheme else 'http'
-            normalized_url = f"{norm_proto}://{raw_body}"
         else:
-            normalized_url = raw_url
+            scheme_anomaly = f"Protocol Syntax Anomaly: Malformed scheme '{raw_scheme}://' (typosquat or evasion technique)"
+            norm_proto = 'http' if raw_scheme in ('htp', 'htpp', 'hxxp') else 'https'
+            normalized_url = f"{norm_proto}://{raw_body}"
     else:
         normalized_url = f"https://{raw_url}"
 
@@ -667,20 +816,46 @@ def detect_url_phishing(url: str) -> dict:
             "confidence": 0.50,
             "details": f"URL does not exist: the domain '{domain_netloc}' could not be resolved via DNS. No website is hosted at this address — it is likely a randomly generated or disposable domain. Treat as untrusted.",
             "friction_level": "quarantine",
-            "advisory_message": "URL does not exist: Domain cannot be resolved via DNS. No website is hosted at this address."
+            "advisory_message": "URL does not exist: Domain cannot be resolved via DNS. No website is hosted at this address.",
+            "handshake_probe": {
+                "live": False,
+                "tcp_connected": False,
+                "tls_handshake": None,
+                "http_status": None,
+                "status_label": "FAILED (DNS_NXDOMAIN)",
+            },
         }
 
-    # 1. Parallel OSINT Launch: Start all remote threat intelligence, scraping, WHOIS,
-    # SSL queries, and GeoIP concurrently in a dedicated ThreadPoolExecutor so network latencies overlap completely!
-    import concurrent.futures
-    osint_executor = concurrent.futures.ThreadPoolExecutor(max_workers=7)
-    f_infra = osint_executor.submit(check_infrastructure_risk, url)
-    f_age = osint_executor.submit(check_domain_age, url)
-    f_scrape = osint_executor.submit(scrape_for_phishing, url)
-    f_vt = osint_executor.submit(check_virustotal, url)
-    f_gsb = osint_executor.submit(check_google_safe_browsing, url)
-    f_ssl = osint_executor.submit(check_ssl_certificate, url)
-    f_geo = osint_executor.submit(get_ip_geolocation, domain_ip)
+    # 0.8. Active TCP/TLS Handshake Probe (verifies the endpoint actually completes a handshake)
+    handshake = probe_url_handshake(normalized_url, domain_ip=domain_ip)
+    if handshake.get("ssrf_blocked"):
+        return {
+            "prediction": "Suspicious",
+            "confidence": 0.90,
+            "details": f"SSRF Guard Blocked: '{domain_netloc}' resolved to private/internal IP '{domain_ip}'.",
+            "friction_level": "block",
+            "advisory_message": "Blocked internal/private network target.",
+            "handshake_probe": handshake,
+        }
+    if not handshake.get("tcp_connected"):
+        return {
+            "prediction": "Suspicious",
+            "confidence": 0.55,
+            "details": f"Handshake Failed: Host '{domain_netloc}' ({domain_ip}) did not complete a TCP handshake on ports 443/80 ({handshake.get('error_reason')}). Endpoint is unreachable or inactive.",
+            "friction_level": "quarantine",
+            "advisory_message": "Handshake failed: target server did not respond on ports 443/80.",
+            "handshake_probe": handshake,
+        }
+
+    # 1. Parallel OSINT Launch: Submit remote threat intelligence, scraping, WHOIS,
+    # SSL queries, and GeoIP concurrently to the shared bounded ThreadPoolExecutor!
+    f_infra = _osint_executor.submit(check_infrastructure_risk, normalized_url)
+    f_age = _osint_executor.submit(check_domain_age, normalized_url)
+    f_scrape = _osint_executor.submit(scrape_for_phishing, normalized_url)
+    f_vt = _osint_executor.submit(check_virustotal, normalized_url)
+    f_gsb = _osint_executor.submit(check_google_safe_browsing, normalized_url)
+    f_ssl = _osint_executor.submit(check_ssl_certificate, normalized_url)
+    f_geo = _osint_executor.submit(get_ip_geolocation, domain_ip)
 
     # 1.1 In parallel, execute local ML Ensemble Prediction on main CPU thread (takes ~30ms)
     ensure_models_loaded()
@@ -691,7 +866,7 @@ def detect_url_phishing(url: str) -> dict:
     if deep_phish_model and tokenizer:
         try:
             from tflite_helpers import pad_sequences_np
-            sequences = tokenizer.texts_to_sequences([url])
+            sequences = tokenizer.texts_to_sequences([normalized_url])
             input_len = deep_phish_model.input_shape[1] if (hasattr(deep_phish_model, 'input_shape') and deep_phish_model.input_shape[1]) else 180
             X_seq = pad_sequences_np(sequences, maxlen=input_len)
             fast_fn = get_compiled_deep_predict()
@@ -705,7 +880,7 @@ def detect_url_phishing(url: str) -> dict:
 
     if url_model:
         try:
-            rf_prob = float(url_model.predict_proba([url])[0][1])
+            rf_prob = float(url_model.predict_proba([normalized_url])[0][1])
         except Exception as e:
             print(f"Tabular model inference error: {e}")
 
@@ -1038,6 +1213,10 @@ def detect_url_phishing(url: str) -> dict:
     else:
         details.append("Google Safe Browsing: Safe")
 
+    if scheme_anomaly:
+        details.insert(0, scheme_anomaly)
+    details.append(f"Handshake: {handshake.get('status_label')}")
+
     response = {
         "prediction": final_prediction,
         "confidence": reported_confidence,
@@ -1045,7 +1224,8 @@ def detect_url_phishing(url: str) -> dict:
         "friction_level": friction_level,
         "advisory_message": advisory_message,
         "ssl_info": ssl_info,
-        "geo_info": geo_info
+        "geo_info": geo_info,
+        "handshake_probe": handshake,
     }
     if shadow_telemetry is not None:
         response["shadow_telemetry"] = shadow_telemetry

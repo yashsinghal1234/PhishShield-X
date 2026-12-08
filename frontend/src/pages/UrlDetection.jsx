@@ -406,6 +406,30 @@ export default function UrlDetection() {
                       : 'No Active Certificate'}
                   </span>
                 </div>
+
+                {result.handshake_status && (
+                  <div className="col-span-2 pt-2 border-t border-[#E2E6EE] dark:border-[#1E2533]">
+                    <span className="text-[11px] font-['Silkscreen'] text-[#64748B] dark:text-[#94A3B8] uppercase block mb-1">
+                      TCP / TLS Handshake Probe
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`text-xs font-mono font-semibold ${
+                          result.handshake_status.startsWith('LIVE')
+                            ? 'text-emerald-500'
+                            : 'text-rose-500'
+                        }`}
+                      >
+                        {result.handshake_status}
+                      </span>
+                      {result.http_status && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                          HTTP {result.http_status}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

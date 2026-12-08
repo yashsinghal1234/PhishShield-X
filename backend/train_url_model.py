@@ -1,9 +1,9 @@
 import os
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
+from xgboost import XGBClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import classification_report, roc_auc_score
+from sklearn.metrics import classification_report, roc_auc_score, brier_score_loss
 import joblib
 from features import URLFeatureExtractor
 
@@ -43,11 +43,21 @@ def train():
     y = df_balanced['label']
     
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
-    print(f"Training on {len(X_train)} samples, testing on {len(X_test)} samples...")
+    print(f"Training XGBoost URL model on {len(X_train)} samples, testing on {len(X_test)} samples...")
 
     pipeline = Pipeline([
         ('features', URLFeatureExtractor()),
-        ('clf', RandomForestClassifier(n_estimators=100, max_depth=25, random_state=42, n_jobs=-1))
+        ('clf', XGBClassifier(
+            n_estimators=300,
+            max_depth=8,
+            learning_rate=0.08,
+            subsample=0.85,
+            colsample_bytree=0.85,
+            eval_metric='logloss',
+            tree_method='hist',
+            random_state=42,
+            n_jobs=-1,
+        ))
     ])
 
     pipeline.fit(X_train, y_train)
@@ -58,10 +68,13 @@ def train():
     
     print(classification_report(y_test, y_pred, target_names=["Safe", "Phishing"], digits=4))
     auc = roc_auc_score(y_test, y_prob)
-    print(f"Test ROC-AUC Score: {auc:.4f}")
+    brier = brier_score_loss(y_test, y_prob)
+    print(f"Test ROC-AUC Score: {auc:.4f} | Brier Score: {brier:.4f}")
 
-    joblib.dump(pipeline, MODEL_PATH)
-    print(f"Model successfully saved to {MODEL_PATH}!")
+    out_path = MODEL_PATH if os.path.exists("features.py") else os.path.join("backend", MODEL_PATH)
+    joblib.dump(pipeline, out_path, compress=3)
+    size_mb = os.path.getsize(out_path) / (1024 * 1024)
+    print(f"Model successfully saved to {out_path} ({size_mb:.2f} MB)!")
 
 if __name__ == "__main__":
     train()

@@ -1,9 +1,11 @@
-from fastapi import FastAPI, Depends, UploadFile, File, HTTPException, Form
-from fastapi.responses import Response
+from fastapi import FastAPI, Depends, UploadFile, File, HTTPException, Form, Request
+from fastapi.responses import Response, JSONResponse
 import os
 import sys
 import asyncio
 import importlib.util
+import logging
+import time
 from pathlib import Path
 
 # Playwright requires ProactorEventLoop on Windows
@@ -13,13 +15,13 @@ if sys.platform == "win32":
 import requests
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from sqlalchemy import func, case
 from typing import List, Optional
 import cv2
 import numpy as np
 from PIL import Image
 import io
-from datetime import datetime, timedelta
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 decode = None
 _pyzbar_spec = importlib.util.find_spec("pyzbar")
@@ -39,15 +41,34 @@ import database, models, schemas, ml_services
 models.Base.metadata.create_all(bind=database.engine)
 
 from cachetools import TTLCache
+import threading
+import urllib.parse
 
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB upload cap to protect memory on constrained instances
 screenshot_cache = TTLCache(maxsize=100, ttl=3600)
+_screenshot_cache_lock = threading.Lock()
 
-app = FastAPI(title="PhishShield-X API", version="0.1.0")
 
-@app.on_event("startup")
-def startup_event():
+async def _read_upload_with_limit(file: UploadFile, max_bytes: int = MAX_UPLOAD_BYTES) -> bytes:
+    """Reads an uploaded file in chunks and rejects payloads exceeding max_bytes (HTTP 413)."""
+    chunks = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     """Pre-load and JIT-warm machine learning models in a non-blocking background daemon thread."""
-    import threading
     def _warmup_worker():
         try:
             ml_services.load_ai_models()
@@ -55,27 +76,69 @@ def startup_event():
             ml_services.ensure_m3_loaded()
             ml_services.warmup_models()
         except Exception as e:
-            print(f"Startup warmup notice: {e}")
+            logger.warning("Startup warmup notice: %s", e)
     threading.Thread(target=_warmup_worker, daemon=True).start()
+    yield
 
-# Allow frontend to connect
+
+app = FastAPI(title="PhishShield-X API", version="0.1.0", lifespan=lifespan)
+logger = logging.getLogger("phishshield")
+if not logger.handlers:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+
+RATE_LIMIT_MAX_REQUESTS = int(os.environ.get("RATE_LIMIT_MAX_REQUESTS", "60"))
+RATE_LIMIT_WINDOW_SEC = int(os.environ.get("RATE_LIMIT_WINDOW_SEC", "60"))
+_rate_limit_lock = threading.Lock()
+_rate_limit_buckets = TTLCache(maxsize=2048, ttl=RATE_LIMIT_WINDOW_SEC)
+
+
+@app.middleware("http")
+async def security_and_logging_middleware(request: Request, call_next):
+    """Applies sliding-window IP rate limiting on /api/detect/* and logs request latency."""
+    start_time = time.perf_counter()
+    path = request.url.path
+
+    if path.startswith("/api/detect/"):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        client_ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "unknown")
+        now = time.time()
+        cutoff = now - RATE_LIMIT_WINDOW_SEC
+        with _rate_limit_lock:
+            timestamps = [t for t in _rate_limit_buckets.get(client_ip, []) if t > cutoff]
+            if len(timestamps) >= RATE_LIMIT_MAX_REQUESTS:
+                _rate_limit_buckets[client_ip] = timestamps
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded. Please retry shortly."},
+                    headers={"Retry-After": str(RATE_LIMIT_WINDOW_SEC)},
+                )
+            timestamps.append(now)
+            _rate_limit_buckets[client_ip] = timestamps
+
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start_time) * 1000.0
+    logger.info("%s %s -> %d (%.1fms)", request.method, path, response.status_code, elapsed_ms)
+    return response
+
+
+# Environment-driven CORS (supports explicit ALLOWED_ORIGINS or local dev + Vercel deployments)
+_env_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+_default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # For development
+    allow_origins=_env_origins or _default_origins,
+    allow_origin_regex=None if _env_origins else r"^https://.*\.vercel\.app$",
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
-
-@app.get("/")
-@app.get("/health")
-def health_check():
-    """Lightweight 24/7 keep-alive ping endpoint (zero latency, zero cold starts)"""
-    return {
-        "status": "healthy",
-        "service": "PhishShield-X API",
-        "timestamp": datetime.utcnow().isoformat()
-    }
 
 # Dependency
 def get_db():
@@ -86,7 +149,6 @@ def get_db():
         db.close()
 
 from collections import deque
-import threading
 
 _live_stats_lock = threading.Lock()
 _live_history = deque(maxlen=200)
@@ -103,7 +165,7 @@ def save_history(db: Session, scan_type: str, input_data: str, result: dict):
     """
     import time
     scan_id = int(time.time() * 1000) % 1000000
-    ts = datetime.utcnow()
+    ts = datetime.now(timezone.utc)
     pred = str(result.get("prediction", "Safe"))
     pred_lower = pred.lower()
 
@@ -138,7 +200,12 @@ def read_root():
 
 @app.api_route("/health", methods=["GET", "HEAD"])
 def health_check():
-    return {"status": "ok"}
+    """Lightweight 24/7 keep-alive ping endpoint (zero latency, zero cold starts)"""
+    return {
+        "status": "ok",
+        "service": "PhishShield-X API",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 @app.post("/api/detect/url", response_model=schemas.ScanResponse)
 def scan_url(request: schemas.URLScanRequest, db: Session = Depends(get_db)):
@@ -147,6 +214,7 @@ def scan_url(request: schemas.URLScanRequest, db: Session = Depends(get_db)):
     
     saved = save_history(db, "url", request.url, result)
     shadow = result.get("shadow_telemetry") or {}
+    handshake = result.get("handshake_probe") or {}
     return {
         "id": saved.id,
         "scan_type": "url",
@@ -167,6 +235,8 @@ def scan_url(request: schemas.URLScanRequest, db: Session = Depends(get_db)):
         "certificate_age_days": osint_data.get("certificate_age_days"),
         "protocol": osint_data.get("protocol"),
         "dns_status": osint_data.get("dns_status"),
+        "handshake_status": handshake.get("status_label"),
+        "http_status": handshake.get("http_status"),
         "entropy": osint_data.get("entropy"),
         "subdomain_depth": osint_data.get("subdomain_depth"),
         "edl_uncertainty": shadow.get("edl_uncertainty") if shadow.get("edl_uncertainty") is not None else shadow.get("u"),
@@ -220,7 +290,7 @@ def _generate_synthetic_sandbox_dom(target: str) -> bytes:
     draw.text((370, 360), "Telemetry: Headless sandbox connection attempted", fill=(148, 163, 184))
     draw.text((370, 400), "Status: Host Dropped Handshake / Domain Unresolved", fill=(244, 63, 94))
     draw.text((370, 440), "Verdict: Threat Deflection Active // No Malicious Execution", fill=(16, 185, 129))
-    draw.text((370, 490), f"Captured: {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')}", fill=(100, 116, 139))
+    draw.text((370, 490), f"Captured: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}", fill=(100, 116, 139))
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -305,15 +375,20 @@ async def get_secure_screenshot(url: str):
     if not target:
         raise HTTPException(status_code=400, detail="url is required")
 
-    # In-memory TTL cache lookup (discard any legacy WordPress placeholder)
-    if target in screenshot_cache:
-        cached = screenshot_cache[target]
-        if b"WordPress" not in cached:
-            return Response(
-                content=cached,
-                media_type="image/png",
-                headers={"Cache-Control": "public, max-age=3600"},
-            )
+    target_host = urllib.parse.urlparse(target).netloc.lower().split(":")[0]
+    target_ip = ml_services.resolve_domain_ip(target_host) if target_host else None
+    if target_ip and ml_services.is_private_or_internal_ip(target_ip):
+        raise HTTPException(status_code=400, detail="Blocked internal/private network target (SSRF guard).")
+
+    # Thread-safe TTL cache lookup (discard any legacy WordPress placeholder)
+    with _screenshot_cache_lock:
+        cached = screenshot_cache.get(target)
+    if cached and b"WordPress" not in cached:
+        return Response(
+            content=cached,
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
 
     # 1. Try real live capture with async Playwright
     png = await _capture_with_playwright_async(target)
@@ -327,7 +402,8 @@ async def get_secure_screenshot(url: str):
     if not png:
         png = _generate_synthetic_sandbox_dom(target)
 
-    screenshot_cache[target] = png
+    with _screenshot_cache_lock:
+        screenshot_cache[target] = png
     return Response(
         content=png,
         media_type="image/png",
@@ -343,7 +419,7 @@ async def scan_email(
 ):
     try:
         if file:
-            file_bytes = await file.read()
+            file_bytes = await _read_upload_with_limit(file)
             is_pdf = file.filename.lower().endswith(".pdf") or file_bytes.startswith(b"%PDF")
             result = ml_services.detect_eml_phishing(file_bytes, filename=file.filename)
             input_data = f"{'PDF' if is_pdf else 'EML'} File: {file.filename}"
@@ -409,7 +485,7 @@ async def scan_email(
 async def scan_qr(file: UploadFile = File(...), db: Session = Depends(get_db)):
     try:
         from quishing_engine import robust_decode_qr
-        contents = await file.read()
+        contents = await _read_upload_with_limit(file)
         nparr = np.frombuffer(contents, np.uint8)
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
@@ -546,7 +622,7 @@ async def submit_contact(inquiry: schemas.ContactRequest, db: Session = Depends(
             "name": inquiry.name.strip() if inquiry.name else "Anonymous",
             "email": inquiry.email.strip(),
             "message": inquiry.message.strip(),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "recipient": "singhalyash307@gmail.com",
             "recipient_github": "https://github.com/yashsinghal1234"
         }
