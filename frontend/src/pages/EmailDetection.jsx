@@ -342,7 +342,7 @@ export default function EmailDetection() {
       {/* =========================================================================
           THE VINTAGE CRT COMPUTER TERMINAL (CENTERPIECE)
           ========================================================================= */}
-      <div className="w-full max-w-[580px] mx-auto select-none">
+      <div className="w-full max-w-[270px] sm:max-w-[580px] mx-auto select-none">
         
         {/* Outer Beige Monitor Case */}
         <div
@@ -367,24 +367,24 @@ export default function EmailDetection() {
             setTagPalette((prev) => getRandomTagPalette(prev?.bg));
           }}
           onMouseLeave={() => setIsCursorInside(false)}
-          className={`relative group rounded-t-[32px] bg-[#DDD9C8] p-4 sm:p-6 border-t-2 border-l-2 border-[#FFFFFF] border-r-4 border-b-4 border-[#8B8676] shadow-2xl transition-all duration-300 overflow-hidden cursor-none [&_*]:!cursor-none ${
+          className={`relative group rounded-t-[18px] sm:rounded-t-[32px] bg-[#DDD9C8] p-2.5 sm:p-6 border-t-2 border-l-2 border-[#FFFFFF] border-r-4 border-b-4 border-[#8B8676] shadow-2xl transition-all duration-300 overflow-hidden cursor-none [&_*]:!cursor-none ${
             !file && !loading ? 'hover:shadow-blue-900/30' : ''
           } ${isDragOver ? 'ring-4 ring-cyan-400 scale-[1.01]' : ''}`}
         >
           {/* Top Cooling Ventilation Louvers */}
-          <div className="flex justify-center gap-2 mb-3 opacity-60">
-            <div className="w-10 h-1 bg-[#8B8676] rounded-full"></div>
-            <div className="w-16 h-1 bg-[#8B8676] rounded-full"></div>
-            <div className="w-16 h-1 bg-[#8B8676] rounded-full"></div>
-            <div className="w-10 h-1 bg-[#8B8676] rounded-full"></div>
+          <div className="flex justify-center gap-1 sm:gap-2 mb-1.5 sm:mb-3 opacity-60">
+            <div className="w-5 sm:w-10 h-1 bg-[#8B8676] rounded-full"></div>
+            <div className="w-9 sm:w-16 h-1 bg-[#8B8676] rounded-full"></div>
+            <div className="w-9 sm:w-16 h-1 bg-[#8B8676] rounded-full"></div>
+            <div className="w-5 sm:w-10 h-1 bg-[#8B8676] rounded-full"></div>
           </div>
 
           {/* Recessed CRT Monitor Bezel (Trimmed Black Margin, Maximized Screen Area) */}
-          <div className="rounded-[20px] bg-[#0A1020] p-1.5 sm:p-2 border-2 border-[#8B8676] shadow-[inset_0_2px_10px_rgba(0,0,0,0.7)] relative overflow-hidden">
+          <div className="rounded-[12px] sm:rounded-[20px] bg-[#0A1020] p-1 sm:p-2 border-2 border-[#8B8676] shadow-[inset_0_2px_10px_rgba(0,0,0,0.7)] relative overflow-hidden">
             
             {/* The CRT Glass Screen Display (Rich Luminous Blue Screen) */}
             <div
-              className={`relative rounded-xl overflow-hidden min-h-[300px] sm:min-h-[340px] flex flex-col items-center justify-center p-4 sm:p-6 text-center transition-all duration-300 ${
+              className={`relative rounded-lg sm:rounded-xl overflow-hidden min-h-[155px] sm:min-h-[340px] flex flex-col items-center justify-center p-2.5 sm:p-6 text-center transition-all duration-300 ${
                 isDragOver
                   ? 'bg-gradient-to-b from-[#0055FF] via-[#0040E0] to-[#0028A8] ring-4 ring-cyan-300'
                   : 'bg-gradient-to-b from-[#0040E0] via-[#002D9C] to-[#001D78] shadow-[inset_0_0_45px_rgba(0,71,255,0.35)]'
@@ -432,7 +432,7 @@ export default function EmailDetection() {
                   
                   {/* Interactive Envelope Housing */}
                   <div
-                    className="relative w-52 sm:w-60 h-34 sm:h-38 flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="relative w-28 sm:w-60 h-18 sm:h-38 flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.03]"
                     style={{ perspective: '1000px' }}
                   >
                     {/* 1. Envelope Interior / Back Base */}
@@ -548,11 +548,11 @@ export default function EmailDetection() {
                   </div>
 
                   {/* Monospace Screen Prompt */}
-                  <div className="mt-4 relative z-20 space-y-1">
-                    <span className="font-['Silkscreen'] text-xs sm:text-sm uppercase tracking-wider text-white font-extrabold block drop-shadow-md">
+                  <div className="mt-2 sm:mt-4 relative z-20 space-y-0.5 sm:space-y-1">
+                    <span className="font-['Silkscreen'] text-[9px] sm:text-sm uppercase tracking-wider text-white font-extrabold block drop-shadow-md">
                       {isDragOver ? '⚡ RELEASE TO SCAN PAYLOAD ⚡' : 'CLICK ENVELOPE OR DROP FILE'}
                     </span>
-                    <p className="text-[11px] font-mono text-blue-100/90 font-medium">
+                    <p className="text-[8.5px] sm:text-[11px] font-mono text-blue-100/90 font-medium">
                       Supports: .EML • .MSG • .PDF • .TXT • .MBOX
                     </p>
                   </div>
@@ -617,36 +617,36 @@ export default function EmailDetection() {
           </div>
 
           {/* CRT Monitor Bottom Controls (Power LED, Floppy Slot, Model Badge & Dynamic User Tag) */}
-          <div className="mt-3.5 flex items-center justify-between px-2 text-[#686354]">
+          <div className="mt-2 sm:mt-3.5 flex items-center justify-between gap-1 px-0.5 sm:px-2 text-[#686354]">
             
             {/* Power LED Indicator */}
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 border border-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)] animate-pulse"></span>
-              <span className="font-['Silkscreen'] text-[9px] uppercase tracking-wider font-bold">POWER</span>
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <span className="h-1.5 w-1.5 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-500 border border-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)] animate-pulse"></span>
+              <span className="font-['Silkscreen'] text-[7px] sm:text-[9px] uppercase tracking-wider font-bold">POWER</span>
             </div>
 
             {/* Simulated 3.5" Floppy Slot */}
-            <div className="flex items-center gap-2 bg-[#C8C3B2] px-2.5 py-1 rounded-sm border border-[#9E9886] shadow-inner">
-              <div className="w-16 h-1 bg-[#4A463B] rounded-2xs"></div>
+            <div className="flex items-center gap-1 sm:gap-2 bg-[#C8C3B2] px-1 sm:px-2.5 py-0.5 sm:py-1 rounded-sm border border-[#9E9886] shadow-inner shrink-0">
+              <div className="w-6 sm:w-16 h-1 bg-[#4A463B] rounded-2xs"></div>
               <div className={`w-1.5 h-1.5 rounded-full ${loading ? 'bg-amber-500 animate-ping' : 'bg-emerald-600'}`}></div>
-              <span className="text-[8px] font-mono uppercase text-[#4A463B] font-bold">3.5" DISK</span>
+              <span className="text-[6.5px] sm:text-[8px] font-mono uppercase text-[#4A463B] font-bold whitespace-nowrap">3.5" DISK</span>
             </div>
 
             {/* Dynamic User Badge & Model Badge */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={handleRenameCursor}
                 title="Click to customize cursor name (saved in browser)"
-                className="font-mono text-[9px] tracking-wider uppercase text-[#4A463B] bg-[#C8C3B2] hover:bg-[#BDB7A4] px-2 py-0.5 rounded border border-[#9E9886] transition-colors font-bold flex items-center gap-1.5 cursor-pointer"
+                className="font-mono text-[7px] sm:text-[9px] tracking-wider uppercase text-[#4A463B] bg-[#C8C3B2] hover:bg-[#BDB7A4] px-1 sm:px-2 py-0.5 rounded border border-[#9E9886] transition-colors font-bold flex items-center gap-1 sm:gap-1.5 cursor-pointer"
               >
                 <span
-                  className="w-2 h-2 rounded-full inline-block shadow-xs transition-colors duration-200"
+                  className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full inline-block shadow-xs transition-colors duration-200 shrink-0"
                   style={{ backgroundColor: tagPalette.bg }}
                 />
                 <span>USER:</span>
-                <span className="text-black font-semibold truncate max-w-[100px]">{userName}</span>
-                <span className="text-[8px] opacity-60">✎</span>
+                <span className="text-black font-semibold truncate max-w-[46px] sm:max-w-[100px]">{userName}</span>
+                <span className="text-[6.5px] sm:text-[8px] opacity-60">✎</span>
               </button>
               <span className="font-mono text-[9px] tracking-widest uppercase opacity-75 font-semibold hidden sm:inline">
                 CRT-84
@@ -698,23 +698,23 @@ export default function EmailDetection() {
         </div>
 
         {/* Angled Beige Keyboard Base */}
-        <div className="relative rounded-b-[24px] bg-[#C6C1B0] p-3 sm:p-4 border-t border-[#FFFFFF] border-r-4 border-b-4 border-[#7A7565] shadow-xl">
+        <div className="relative rounded-b-[16px] sm:rounded-b-[24px] bg-[#C6C1B0] p-2 sm:p-4 border-t border-[#FFFFFF] border-r-4 border-b-4 border-[#7A7565] shadow-xl">
           
           {/* Keyboard Deck Grill & Keys Grid Texture */}
-          <div className="grid grid-cols-12 gap-1 px-2 py-1.5 bg-[#B5B09E] rounded-xl border border-[#9E9886] shadow-inner mb-2">
+          <div className="grid grid-cols-12 gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 sm:py-1.5 bg-[#B5B09E] rounded-lg sm:rounded-xl border border-[#9E9886] shadow-inner mb-1.5 sm:mb-2">
             {Array.from({ length: 24 }).map((_, i) => (
               <div
                 key={i}
-                className="h-3 sm:h-3.5 bg-[#DCD8CA] rounded-xs border-t border-l border-white border-b border-r border-[#8E8876] shadow-xs"
+                className="h-2 sm:h-3.5 bg-[#DCD8CA] rounded-xs border-t border-l border-white border-b border-r border-[#8E8876] shadow-xs"
               />
             ))}
           </div>
 
           {/* Keyboard Spacebar & Indicator Labels */}
-          <div className="flex items-center justify-between px-3 text-[9px] font-mono text-[#635E4E]">
-            <span>[ CTRL • ALT • INGEST ]</span>
-            <div className="h-2 w-28 bg-[#DCD8CA] rounded-sm border-t border-l border-white border-b border-r border-[#8E8876]"></div>
-            <span>[ VERIFIED HOST ]</span>
+          <div className="flex items-center justify-between px-1.5 sm:px-3 text-[7px] sm:text-[9px] font-mono text-[#635E4E] gap-1">
+            <span className="whitespace-nowrap">[ CTRL • ALT • INGEST ]</span>
+            <div className="h-1.5 sm:h-2 w-12 sm:w-28 bg-[#DCD8CA] rounded-sm border-t border-l border-white border-b border-r border-[#8E8876] shrink-0"></div>
+            <span className="whitespace-nowrap">[ VERIFIED HOST ]</span>
           </div>
         </div>
 
@@ -730,13 +730,13 @@ export default function EmailDetection() {
           <button
             type="button"
             onClick={() => setInputMode(inputMode === 'paste' ? 'upload' : 'paste')}
-            className="text-xs font-mono text-[#94A3B8] hover:text-white transition-colors underline decoration-dotted underline-offset-4 cursor-pointer inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] text-[11px] sm:text-xs font-mono text-[#94A3B8] hover:text-white transition-colors cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap"
           >
-            <FileText size={13} />
+            <FileText size={13} className="shrink-0 text-[#38BDF8]" />
             <span>
               {inputMode === 'paste'
-                ? '▲ Hide raw text / headers form'
-                : 'Need to paste raw text or SMTP headers instead?'}
+                ? 'Hide raw text / headers form'
+                : 'Paste raw text or SMTP headers'}
             </span>
           </button>
         </div>
@@ -767,15 +767,15 @@ export default function EmailDetection() {
         )}
 
         {/* User Guide Accordion: How to export .eml */}
-        <div className="pt-2">
+        <div className="pt-1">
           <button
             type="button"
             onClick={() => setShowGuide(!showGuide)}
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#94A3B8]/80 hover:text-white transition-colors cursor-pointer"
+            className="px-3.5 py-2 rounded-full bg-white/[0.04] border border-white/10 hover:bg-white/[0.08] inline-flex items-center justify-center gap-2 text-[11px] sm:text-xs font-mono text-[#94A3B8] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
-            <HelpCircle size={13} className="text-[#0047FF]" />
+            <HelpCircle size={13} className="text-[#0047FF] shrink-0" />
             <span>How to export .eml from Gmail / Outlook</span>
-            {showGuide ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            {showGuide ? <ChevronUp size={13} className="shrink-0" /> : <ChevronDown size={13} className="shrink-0" />}
           </button>
 
           {showGuide && (

@@ -1,63 +1,5 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import mermaid from 'mermaid';
-
-const PIPELINE_MERMAID = `flowchart TD
-    User([User / API Request / Security Gateway]) --> Ingest{Input Modality}
-    
-    %% ----------------- URL VECTOR -----------------
-    Ingest -->|URL String| U0["[Stage 0] Pre-Flight Whitelist Triage (<1ms)"]
-    U0 -->|Top 100k Whitelist Hit| U_Safe["✅ Verdict: 100% SAFE (Whitelist Override)"]
-    U0 -->|Not Whitelisted| U1["[Stage 1] Typosquatting & Levenshtein Brand Check"]
-    U1 --> U2["[Stage 2] Dual-Branch AI Engine"]
-    
-    subgraph U_AI ["Dual-Branch AI Engine"]
-        U2A["Branch A: Deep Semantic Model\\n(Conv1D + BiGRU + Multi-Head Attention)"]
-        U2B["Branch B: 34-Feature Tabular Model\\n(Shannon Entropy, TLD, Lexical Tokens)"]
-        U2A & U2B --> U2_Ens["Ensemble Probability (P_ML)"]
-    end
-    U2 --> U_AI
-    U_AI --> U3["[Stage 3] Parallel OSINT & Continuous Trust Decay"]
-    
-    subgraph U_OSINT ["Live Threat Intelligence & Infrastructure"]
-        U3A["VirusTotal v3 REST (70+ AV Engines)"]
-        U3B["Google Safe Browsing v4 Lookup"]
-        U3C["WHOIS Saturated Logarithmic Trust Curve\\nT(d) = max_discount * ln(1+d) / ln(1+D_mature)"]
-        U3D["SSL Certificate Transparency Freshness (<3d)"]
-    end
-    U3 --> U_OSINT
-    U_OSINT --> U4["[Stage 4] Three-Tier Dynamic Conflict Resolution"]
-    
-    %% ----------------- QR VECTOR -----------------
-    Ingest -->|QR Code Image| Q0["[Stage 0] Robust Dual-Engine Decoder"]
-    
-    subgraph Q_CV ["Multi-Pipeline Computer Vision Engine"]
-        Q0A["Contrast Enhancement (CLAHE 8x8)"]
-        Q0B["White Quiet-Zone Border Padding"]
-        Q0C["Inverted Dark-Mode QR Variants"]
-        Q0D["PyZbar + OpenCV QRCodeDetectorAruco"]
-    end
-    Q0 --> Q_CV
-    Q_CV --> Q1["[Stage 1] Visual Geometry & Logo Occlusion Analysis"]
-    Q_CV --> Q2["[Stage 2] High-Risk Protocol Profiler (WIFI, UPI, SMSTO, DATA)"]
-    Q_CV --> Q3["[Stage 3] Recursive Multi-Hop URL Redirect Unroller"]
-    Q_CV --> Q4["[Stage 4] M3 Multimodal Early Fusion Neural Network"]
-    Q1 & Q2 & Q3 & Q4 --> Q_Fused["[Stage 5] Multimodal Decision Fusion Engine"]
-    
-    %% ----------------- EMAIL & PDF VECTOR -----------------
-    Ingest -->|.EML / .MSG / .PDF Document| E0["[Stage 0] Unified Ingestion Router"]
-    
-    subgraph E_Forensics ["Email & PDF Document Forensics Engine"]
-        E0 -->|Email Stream| E0A["Cryptographic Header Verification (SPF, DKIM, DMARC)"]
-        E0A --> E0B["Envelope Return-Path vs From Mismatch Detector"]
-        E0 -->|PDF Document| E0C["pypdf Stream Ingestion & Font / Object Extractor"]
-        E0C --> E0D["Embedded URI / Link Harvester & Embedded QR Detector"]
-        E0B & E0D --> E0E["Body Semantic TF-IDF NLP + Coercion Heuristics (Urgent Payroll/Tax)"]
-    end
-    E0E --> E_Fused["[Stage 3] Social Engineering Verdict Synthesis"]
-    
-    %% ----------------- UNIFIED OUTPUT -----------------
-    U4 & Q_Fused & E_Fused --> FinalOut["[Output Layer] Forensic Threat Card & JSON API Response"]`;
 
 /**
  * DossierVisuals:
@@ -66,59 +8,7 @@ const PIPELINE_MERMAID = `flowchart TD
  */
 
 export function ArchitectureDiagramSheet() {
-  const rawId = useId().replace(/:/g, '');
-  const [svgHtml, setSvgHtml] = useState('');
-  const [renderError, setRenderError] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const renderDiagram = async () => {
-      try {
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: 'base',
-          securityLevel: 'loose',
-          flowchart: {
-            useMaxWidth: true,
-            htmlLabels: false,
-            curve: 'basis',
-            nodeSpacing: 16,
-            rankSpacing: 24,
-            padding: 8,
-          },
-          themeVariables: {
-            primaryColor: '#DBEAFE',
-            primaryTextColor: '#0F172A',
-            primaryBorderColor: '#1D4ED8',
-            lineColor: '#334155',
-            secondaryColor: '#CCFBF1',
-            tertiaryColor: '#FEF3C7',
-            clusterBkg: '#FFFFFF',
-            clusterBorder: '#94A3B8',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-            fontSize: '12px',
-          },
-        });
-
-        const uniqueId = `mermaid-pipeline-${rawId}-${Math.random().toString(36).slice(2, 8)}`;
-        const { svg } = await mermaid.render(uniqueId, PIPELINE_MERMAID);
-        if (active) {
-          setSvgHtml(svg);
-          setRenderError(null);
-        }
-      } catch (err) {
-        console.error('Mermaid render error:', err);
-        if (active) setRenderError(err?.message || 'Failed to render diagram');
-      }
-    };
-
-    renderDiagram();
-
-    return () => {
-      active = false;
-    };
-  }, [rawId]);
 
   return (
     <>
@@ -126,7 +16,7 @@ export function ArchitectureDiagramSheet() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/15 pb-2">
           <div>
             <span className="font-mono text-[9px] uppercase tracking-widest text-blue-700 block">
-              FIG 1 // MERMAID ARCHITECTURE FLOWCHART
+              FIG 1 // SYSTEM ARCHITECTURE FLOWCHART
             </span>
             <h3 className="font-['Instrument_Serif'] italic text-xl sm:text-2xl text-slate-900">
               PhishShield-X Detection Pipeline
@@ -142,32 +32,22 @@ export function ArchitectureDiagramSheet() {
           </button>
         </div>
 
-        {/* Full-Fit Mermaid Flowchart (100% visible inside card) */}
+        {/* Static High-Resolution SVG Flowchart (Zero Re-Rendering Overhead) */}
         <div
           onClick={() => setIsExpanded(true)}
           title="Click to expand full screen"
-          className="w-full rounded-xl bg-white/95 border border-black/15 p-2.5 cursor-pointer hover:border-blue-500/50 transition-colors"
+          className="w-full rounded-xl bg-white/95 border border-black/15 p-2 cursor-pointer hover:border-blue-500/50 transition-colors overflow-hidden"
         >
-          {renderError ? (
-            <div className="py-8 text-center font-mono text-xs text-rose-700">
-              Mermaid error: {renderError}
-            </div>
-          ) : svgHtml ? (
-            <div
-              className="w-full [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-w-full [&_svg]:block"
-              dangerouslySetInnerHTML={{ __html: svgHtml }}
-            />
-          ) : (
-            <div className="py-12 text-center font-mono text-xs text-slate-500">
-              Rendering Mermaid pipeline flowchart...
-            </div>
-          )}
+          <img
+            src="/phishshield_blue.svg"
+            alt="PhishShield-X Detection Pipeline"
+            className="w-full h-auto block rounded-lg"
+          />
         </div>
       </div>
 
       {/* Fullscreen Lightbox Modal via Portal (renders above navbar & side tabs) */}
       {isExpanded &&
-        svgHtml &&
         createPortal(
           <div
             onClick={() => setIsExpanded(false)}
@@ -190,10 +70,11 @@ export function ArchitectureDiagramSheet() {
                   ✕ Close
                 </button>
               </div>
-              <div className="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center bg-white">
-                <div
-                  className="w-full flex items-center justify-center [&_svg]:w-full [&_svg]:max-w-full [&_svg]:max-h-[74vh] [&_svg]:h-auto [&_svg]:mx-auto"
-                  dangerouslySetInnerHTML={{ __html: svgHtml }}
+              <div className="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center bg-[#EAEAE6]">
+                <img
+                  src="/phishshield_blue.svg"
+                  alt="PhishShield-X Multimodal Detection Pipeline"
+                  className="w-full max-w-full max-h-[76vh] h-auto mx-auto object-contain rounded-lg"
                 />
               </div>
             </div>

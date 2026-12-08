@@ -594,7 +594,7 @@ export default function Documentation() {
                 setMobileSelectedDoc('edl');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="relative z-10 w-full text-left bg-transparent text-white border-t border-x border-white/40 px-3.5 pt-4 pb-6 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+              className="relative z-10 w-full text-left bg-transparent text-white border-t border-x border-white/40 px-3.5 pt-4 pb-6 flex items-center justify-between gap-6 active:scale-[0.99] transition-transform cursor-pointer"
             >
               <div className="w-[88px] shrink-0">
                 <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-white whitespace-nowrap">
@@ -664,7 +664,7 @@ export default function Documentation() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               style={{ clipPath: 'polygon(0 0%, 100% 8%, 100% 92%, 0 100%)' }}
-              className="relative z-10 -mt-3 w-full text-left bg-[#F4F4F0] text-[#07090E] border-y-4 border-[#0047FF] px-3.5 py-6 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+              className="relative z-10 -mt-3 w-full text-left bg-[#F4F4F0] text-[#07090E] border-y-4 border-[#0047FF] px-3.5 py-6 flex items-center justify-between gap-6 active:scale-[0.99] transition-transform cursor-pointer"
             >
               <div className="w-[88px] shrink-0">
                 <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-[#07090E] whitespace-nowrap">
@@ -733,7 +733,7 @@ export default function Documentation() {
                 setMobileSelectedDoc('paper');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="relative z-10 -mt-2 w-full text-left bg-transparent text-white border border-white/25 px-3.5 py-5 flex items-center justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer"
+              className="relative z-10 -mt-2 w-full text-left bg-transparent text-white border border-white/25 px-3.5 py-5 flex items-center justify-between gap-6 active:scale-[0.99] transition-transform cursor-pointer"
             >
               <div className="w-[88px] shrink-0">
                 <div className="font-black text-[13px] leading-tight uppercase tracking-tight text-[#38BDF8] whitespace-nowrap">
