@@ -1231,42 +1231,150 @@ def detect_url_phishing(url: str) -> dict:
         response["shadow_telemetry"] = shadow_telemetry
     return response
 
+def _extract_email_domain(addr: str) -> str:
+    import re
+    m = re.search(r'@([a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})', addr or '')
+    return m.group(1).lower() if m else ''
+
+
+def _parse_raw_email_headers(content: str) -> dict:
+    """Extracts common SMTP headers when raw email/headers are pasted."""
+    import re
+    headers = {}
+    for line in (content or "").splitlines()[:60]:
+        if not line.strip():
+            break
+        m = re.match(r'^([A-Za-z\-]+):\s*(.+)$', line)
+        if m:
+            headers[m.group(1).lower()] = m.group(2).strip()
+    auth_res = headers.get("authentication-results", "").lower()
+    spf = "FAIL" if "spf=fail" in auth_res or "spf=softfail" in auth_res else ("PASS" if "spf=pass" in auth_res else "NONE")
+    dkim = "FAIL" if "dkim=fail" in auth_res else ("PASS" if "dkim=pass" in auth_res else "NONE")
+    dmarc = "FAIL" if "dmarc=fail" in auth_res else ("PASS" if "dmarc=pass" in auth_res else "NONE")
+    return {
+        "from": headers.get("from", ""),
+        "to": headers.get("to", ""),
+        "subject": headers.get("subject", ""),
+        "reply_to": headers.get("reply-to", ""),
+        "return_path": headers.get("return-path", ""),
+        "spf": spf,
+        "dkim": dkim,
+        "dmarc": dmarc,
+    }
+
+
 def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> dict:
+    import re
+    from features import detect_target_brand
+    from visual_brand_engine import AUTHORIZED_BRAND_DOMAINS
+
     ensure_models_loaded()
+    parsed_hdr = _parse_raw_email_headers(content)
+    eff_sender = sender or parsed_hdr["from"]
+    eff_subject = subject or parsed_hdr["subject"]
+    combined_text = f"{eff_subject}\n{content}".strip() if eff_subject else content
+
+    reasons = []
     legacy_prob = None
     if email_model:
         try:
-            legacy_prob = float(email_model.predict_proba([content])[0][1])
-            is_phish = legacy_prob > 0.5
-            prediction = "Phishing" if is_phish else "Safe"
-            confidence = legacy_prob if is_phish else (1.0 - legacy_prob)
-            details = "Predicted using trained TF-IDF Logistic Regression model."
+            legacy_prob = float(email_model.predict_proba([combined_text])[0][1])
+            risk_score = legacy_prob
+            reasons.append(f"NLP Classifier base score: {legacy_prob * 100:.1f}%")
         except Exception as e:
             return {"prediction": "Error", "confidence": 0, "details": str(e)}
     else:
-        # Deterministic keyword-density heuristic fallback (used only if email_model.pkl is unavailable)
         suspicious_keywords = ["urgent", "account suspended", "click here", "password", "invoice", "verify", "unauthorized"]
-        lower_content = content.lower()
+        lower_content = combined_text.lower()
         hits = sum(1 for kw in suspicious_keywords if kw in lower_content)
+        risk_score = min(0.85, 0.15 + 0.14 * hits) if hits > 0 else 0.15
+        legacy_prob = risk_score
         if hits > 0:
-            confidence = round(min(0.95, 0.68 + 0.06 * hits), 4)
-            legacy_prob = confidence
-            prediction = "Phishing"
-            details = f"Urgency / credential harvesting keyword patterns matched ({hits}/{len(suspicious_keywords)})."
-        else:
-            confidence = round(max(0.65, 0.85 - 0.02 * min(10, lower_content.count("http"))), 4)
-            legacy_prob = 1.0 - confidence
-            prediction = "Safe"
-            details = "No urgent phishing keywords detected."
+            reasons.append(f"Urgency / credential harvesting keyword patterns matched ({hits}/{len(suspicious_keywords)})")
 
-    # 2. Email-EDL Shadow Evaluation (Non-blocking, Behind Flag)
+    # 1. Header Alignment & Display-Name Brand Spoofing Checks
+    from_dom = _extract_email_domain(eff_sender)
+    reply_dom = _extract_email_domain(parsed_hdr["reply_to"])
+    ret_dom = _extract_email_domain(parsed_hdr["return_path"])
+
+    domain_alignment = "NOT APPLICABLE"
+    if from_dom and (reply_dom or ret_dom):
+        mismatch = (reply_dom and reply_dom != from_dom) or (ret_dom and ret_dom != from_dom)
+        domain_alignment = "MISMATCH" if mismatch else "ALIGNED"
+        if mismatch:
+            risk_score = min(0.99, risk_score + 0.22)
+            reasons.append(f"Header Spoofing: Sender domain '{from_dom}' mismatches Reply-To/Return-Path ('{reply_dom or ret_dom}')")
+
+    if "FAIL" in (parsed_hdr["spf"], parsed_hdr["dkim"], parsed_hdr["dmarc"]):
+        risk_score = min(0.99, risk_score + 0.22)
+        reasons.append(f"Auth Failure: SPF={parsed_hdr['spf']}, DKIM={parsed_hdr['dkim']}, DMARC={parsed_hdr['dmarc']}")
+
+    if eff_sender and from_dom:
+        display_part = eff_sender.split("<")[0].strip()
+        spoof_brand = detect_target_brand(display_part)
+        if spoof_brand:
+            auth_list = AUTHORIZED_BRAND_DOMAINS.get(spoof_brand.lower(), [f"{spoof_brand.lower()}.com"])
+            if not any(from_dom == a or from_dom.endswith("." + a) for a in auth_list):
+                risk_score = min(0.99, risk_score + 0.35)
+                reasons.append(f"Display-Name Spoofing: Claims '{spoof_brand}' from unauthorized domain '{from_dom}'")
+
+    # 2. Embedded URLs & HTML Anchor Mismatch Inspection
+    text_urls = list(dict.fromkeys(re.findall(r'https?://[^\s<>"\'\)]+', content)))[:8]
+    anchor_matches = re.findall(r'<a[^>]+href=["\'](https?://[^"\']+)["\'][^>]*>(.*?)</a>', content, flags=re.IGNORECASE | re.DOTALL)
+    for href_url, anchor_txt in anchor_matches[:6]:
+        visible_urls = re.findall(r'https?://[^\s<>"\']+', anchor_txt)
+        if visible_urls:
+            href_host = urllib.parse.urlparse(href_url).netloc.lower().split(":")[0]
+            vis_host = urllib.parse.urlparse(visible_urls[0]).netloc.lower().split(":")[0]
+            if href_host and vis_host and href_host != vis_host:
+                risk_score = min(0.99, risk_score + 0.32)
+                reasons.append(f"Deceptive Anchor Link: Displays '{vis_host}' but routes to '{href_host}'")
+                break
+
+    for emb_url in text_urls[:2]:
+        try:
+            u_res = detect_url_phishing(emb_url)
+            u_pred = u_res.get("prediction", "Safe")
+            u_conf = float(u_res.get("confidence", 0.5))
+            if u_pred == "Phishing":
+                risk_score = max(risk_score, min(0.99, u_conf))
+                reasons.append(f"Malicious Embedded URL ({emb_url}): {u_res.get('details', '')[:120]}")
+            elif u_pred == "Suspicious":
+                risk_score = max(risk_score, min(0.68, max(risk_score + 0.15, u_conf)))
+                reasons.append(f"Suspicious Embedded URL ({emb_url}): {u_res.get('details', '')[:120]}")
+        except Exception:
+            pass
+
+    # 3. Coercion Tactics & 3-Tier Graduated Verdict
+    text_tactics = detect_coercion_tactics(content, subject=eff_subject or "")
+    if text_tactics:
+        risk_score = min(0.99, risk_score + 0.08 * min(3, len(text_tactics)))
+        reasons.append(f"Social Engineering Tactics: {', '.join(text_tactics)}")
+
+    if risk_score > 0.72:
+        prediction = "Phishing"
+        confidence = round(risk_score, 4)
+        friction_level = "block"
+        advisory_message = "High-risk phishing indicators detected in email headers, coercion patterns, or embedded links."
+    elif risk_score > 0.40:
+        prediction = "Suspicious"
+        confidence = round(risk_score, 4)
+        friction_level = "quarantine"
+        advisory_message = "Email exhibits ambiguous spoofing, urgency, or unverified link signals. Routed to review queue."
+    else:
+        prediction = "Safe"
+        confidence = round(1.0 - risk_score, 4)
+        friction_level = "none"
+        advisory_message = None
+
+    # 4. Email-EDL Shadow Evaluation (Non-blocking, Behind Flag)
     shadow_telemetry = None
     ENABLE_EMAIL_EDL_SHADOW = os.getenv("ENABLE_EMAIL_EDL_SHADOW", "false").lower() in ("true", "1", "yes")
     if ENABLE_EMAIL_EDL_SHADOW and email_edl_shadow_model is not None:
         try:
             t0 = time.perf_counter()
             from email_edl import extract_email_tabular_features, tokenize_email_body
-            raw_tab = extract_email_tabular_features([subject], [content], [sender])
+            raw_tab = extract_email_tabular_features([eff_subject], [content], [eff_sender])
             if email_edl_shadow_scaler is not None:
                 X_tab_edl = email_edl_shadow_scaler.transform(raw_tab)
             else:
@@ -1291,7 +1399,6 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
                 "latency_ms": round(lat_ms, 2)
             }
             
-            # Non-blocking file logging for field ECE audit
             log_dir = os.path.join(BASE_DIR, "logs")
             os.makedirs(log_dir, exist_ok=True)
             log_file = os.path.join(log_dir, "shadow_email_edl.log")
@@ -1299,26 +1406,23 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
                 leg_str = f"{legacy_prob:.4f}" if legacy_prob is not None else "None"
                 f_log.write(f"{datetime.utcnow().isoformat()},{email_hash},{leg_str},{p_edl:.4f},{u:.4f},{S:.4f},{lat_ms:.2f}\n")
         except Exception:
-            # Shadow evaluation must never block live serving
             pass
-
-    import re
-    text_urls = list(dict.fromkeys(re.findall(r'https?://[^\s<>"\'\)]+', content)))[:8]
-    text_tactics = detect_coercion_tactics(content, subject=subject or "")
 
     response = {
         "prediction": prediction,
         "confidence": confidence,
-        "details": details,
-        "email_sender": sender or "Raw Text Input",
-        "email_recipient": "Header unavailable (raw text)",
-        "email_subject": subject or (content.strip().split('\n')[0][:60] if content else "Raw Message Body"),
+        "details": " | ".join(reasons) if reasons else "No malicious email indicators detected.",
+        "friction_level": friction_level,
+        "advisory_message": advisory_message,
+        "email_sender": eff_sender or "Raw Text Input",
+        "email_recipient": parsed_hdr["to"] or "Header unavailable (raw text)",
+        "email_subject": eff_subject or (content.strip().split('\n')[0][:60] if content else "Raw Message Body"),
         "email_date": "Current Session",
-        "email_return_path": "Header unavailable (raw text)",
-        "spf_status": "NONE",
-        "dkim_status": "NONE",
-        "dmarc_status": "NONE",
-        "domain_alignment": "NOT APPLICABLE",
+        "email_return_path": parsed_hdr["return_path"] or parsed_hdr["reply_to"] or "Header unavailable (raw text)",
+        "spf_status": parsed_hdr["spf"],
+        "dkim_status": parsed_hdr["dkim"],
+        "dmarc_status": parsed_hdr["dmarc"],
+        "domain_alignment": domain_alignment,
         "extracted_urls": text_urls,
         "attachments": [],
         "coercion_tactics": text_tactics

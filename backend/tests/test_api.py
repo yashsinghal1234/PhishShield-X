@@ -65,3 +65,21 @@ def test_upload_size_limit_rejected():
         files={"file": ("big.png", oversized, "image/png")},
     )
     assert resp.status_code == 413
+
+
+def test_email_raw_header_spoofing_and_anchor_mismatch():
+    spoofed = (
+        "From: PayPal Security <alert@random-evil-domain.xyz>\n"
+        "Reply-To: collector@other-evil.xyz\n"
+        "Subject: Urgent: Verify your account immediately\n"
+        "Authentication-Results: mx.google.com; spf=fail; dkim=fail; dmarc=fail\n"
+        "\n"
+        'Click <a href="https://nonexistent-phishshield-test-12345.invalid/login">https://www.paypal.com/verify</a> now.'
+    )
+    resp = client.post("/api/detect/email", data={"content": spoofed})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["prediction"] == "Phishing"
+    assert data["domain_alignment"] == "MISMATCH"
+    assert data["spf_status"] == "FAIL"
+    assert "Header Spoofing" in data["details"] or "Display-Name Spoofing" in data["details"]
