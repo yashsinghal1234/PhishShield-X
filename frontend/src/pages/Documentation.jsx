@@ -474,13 +474,31 @@ export default function Documentation() {
           }
           .mobile-editorial-stamp .rounded-lg.border,
           .mobile-editorial-stamp .rounded-xl.border,
-          .mobile-editorial-stamp .rounded-md.border {
+          .mobile-editorial-stamp .rounded-md.border,
+          .mobile-editorial-stamp .bg-slate-900,
+          .mobile-editorial-stamp .bg-slate-950,
+          .mobile-editorial-stamp .bg-slate-800 {
             background-color: #9BD4EC !important;
             border: none !important;
             border-radius: 6px !important;
             padding: 14px !important;
             box-shadow: none !important;
             color: #0F172A !important;
+          }
+          .mobile-editorial-stamp .bg-slate-900 .text-emerald-400,
+          .mobile-editorial-stamp .bg-slate-900 .text-blue-400,
+          .mobile-editorial-stamp .bg-slate-900 .text-cyan-400,
+          .mobile-editorial-stamp .bg-slate-900 .text-white,
+          .mobile-editorial-stamp .bg-slate-900 .text-slate-200,
+          .mobile-editorial-stamp .bg-slate-900 .text-slate-300,
+          .mobile-editorial-stamp .bg-slate-950 .text-emerald-400,
+          .mobile-editorial-stamp .bg-slate-950 .text-white,
+          .mobile-editorial-stamp .bg-slate-800 .text-white {
+            color: #0F172A !important;
+          }
+          .mobile-editorial-stamp .bg-slate-900 .text-slate-400,
+          .mobile-editorial-stamp .bg-slate-950 .text-slate-400 {
+            color: #334155 !important;
           }
           .mobile-editorial-stamp .rounded-lg.border > div:first-child,
           .mobile-editorial-stamp .rounded-xl.border > div:first-child {
@@ -584,7 +602,7 @@ export default function Documentation() {
                 </div>
                 <div className="text-[8px] text-white/70 mt-0.5 leading-tight">Dirichlet Core</div>
               </div>
-              <div className="flex items-start gap-2 ml-auto text-left">
+              <div className="flex items-start gap-2 flex-1 min-w-0">
                 <span className="text-5xl font-black leading-[0.85] text-white">1</span>
                 <div className="min-w-0">
                   <div className="font-black text-xs uppercase leading-tight text-white">
@@ -654,7 +672,7 @@ export default function Documentation() {
                 </div>
                 <div className="text-[8px] text-slate-600 mt-0.5 leading-tight">34-Dim OSINT</div>
               </div>
-              <div className="flex items-start gap-2 ml-auto text-left">
+              <div className="flex items-start gap-2 flex-1 min-w-0">
                 <span className="text-5xl font-black leading-[0.85] text-[#07090E]">3</span>
                 <div className="min-w-0">
                   <div className="font-black text-xs uppercase leading-tight text-[#07090E]">
@@ -723,7 +741,7 @@ export default function Documentation() {
                 </div>
                 <div className="text-[8px] text-white/70 mt-0.5 leading-tight">IEEE Spec</div>
               </div>
-              <div className="flex items-start gap-2 ml-auto text-left">
+              <div className="flex items-start gap-2 flex-1 min-w-0">
                 <span className="text-5xl font-black leading-[0.85] text-[#38BDF8]">5</span>
                 <div className="min-w-0">
                   <div className="font-black text-xs uppercase leading-tight text-white">
@@ -766,19 +784,19 @@ export default function Documentation() {
       {/* =========================================================================
           DESKTOP ARCHIVAL FOLDER (lg+) + MOBILE STAMP READER (< lg when doc selected)
           ========================================================================= */}
-      <div className={`max-w-[1520px] mx-auto relative pb-16 sm:pb-20 pr-0 lg:pr-16 ${mobileSelectedDoc === null ? 'hidden lg:block' : 'block'}`}>
+      <div className={`max-w-[1520px] mx-auto relative pb-4 lg:pb-20 pr-0 lg:pr-16 ${mobileSelectedDoc === null ? 'hidden lg:block' : 'block'}`}>
 
         {/* Mobile Back Bar (< lg) */}
-        <div className="lg:hidden flex items-center justify-between mb-3">
+        <div className="lg:hidden flex items-center justify-between gap-3 mb-3">
           <button
             type="button"
             onClick={() => setMobileSelectedDoc(null)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-mono text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} className="shrink-0" />
             <span>ALL DOCS</span>
           </button>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+          <span className="font-mono text-[10px] uppercase tracking-widest text-[#38BDF8] text-right truncate min-w-0">
             {activeTabObj.fileNo} // {activeTabObj.category}
           </span>
         </div>

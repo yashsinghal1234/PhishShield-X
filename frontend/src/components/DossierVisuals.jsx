@@ -224,16 +224,10 @@ export function BenchmarkChartAndTableSheet() {
     <div className="w-full rounded-xl sm:rounded-2xl bg-[#F4F1EA] text-slate-900 p-5 sm:p-6 shadow-2xl border border-black/15 space-y-3.5">
       <div className="flex items-center justify-between border-b border-black/15 pb-2">
         <div>
-          <span className="font-mono text-[9px] uppercase tracking-widest text-blue-700 block">
-            TABLE I &amp; II // 5-FOLD CV &amp; CROSS-DATASET
-          </span>
           <h3 className="font-['Instrument_Serif'] italic text-2xl text-slate-900">
             Ablation Ladder &amp; Generalization
           </h3>
         </div>
-        <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-black/25 bg-white/60">
-          CHART + TABLES
-        </span>
       </div>
 
       {/* Bar Chart */}
@@ -341,9 +335,6 @@ export function FamilyUncertaintySheet() {
             Reliability Bins &amp; Zero-Day Remedies
           </h3>
         </div>
-        <span className="font-mono text-[10px] px-2 py-0.5 rounded border border-black/25 bg-white/60">
-          CHART + TABLES
-        </span>
       </div>
 
       {/* Table III excerpt */}
