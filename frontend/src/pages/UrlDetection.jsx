@@ -82,7 +82,15 @@ export default function UrlDetection() {
         }
       }, 120);
     } catch (err) {
-      setError('Failed to scan URL. Verify that the backend server is reachable on port 8000.');
+      const serverMsg = err?.response?.data?.detail;
+      const status = err?.response?.status;
+      if (serverMsg) {
+        setError(`Scan failed (${status || 'Error'}): ${serverMsg}`);
+      } else if (status) {
+        setError(`Backend returned HTTP ${status} while scanning URL. Please try again.`);
+      } else {
+        setError(`Failed to reach scanning backend (${getApiBaseUrl()}). Please retry in a moment.`);
+      }
     } finally {
       clearTimeout(t1Timer);
       clearTimeout(t2Timer);

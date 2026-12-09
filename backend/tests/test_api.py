@@ -94,3 +94,26 @@ def test_global_scan_counter_persists_across_scans():
     assert resp.status_code == 200
     after = client.get("/api/stats").json()["total_scans"]
     assert after == before + 1
+
+
+def test_url_scan_live_non_whitelisted_domain(monkeypatch):
+    monkeypatch.setattr(ml_services, "resolve_domain_ip", lambda d: "93.184.216.34")
+    monkeypatch.setattr(
+        ml_services,
+        "probe_url_handshake",
+        lambda u, domain_ip=None: {
+            "live": True,
+            "tcp_connected": True,
+            "tls_handshake": True,
+            "http_status": 200,
+            "redirect_location": None,
+            "ssrf_blocked": False,
+            "error_reason": None,
+            "status_label": "LIVE (TCP OK, TLS OK, HTTP 200)",
+        },
+    )
+    resp = client.post("/api/detect/url", json={"url": "https://live-non-whitelisted-sample.org"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["handshake_status"] == "LIVE (TCP OK, TLS OK, HTTP 200)"
+    assert data["http_status"] == 200

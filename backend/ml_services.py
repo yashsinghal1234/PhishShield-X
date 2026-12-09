@@ -979,7 +979,6 @@ def detect_url_phishing(url: str) -> dict:
     gsb_info = _safe_get(f_gsb, {"malicious": False, "error": "Query budget expired"})
     ssl_info = _safe_get(f_ssl, {"is_free_ca": False, "age_days": None, "ssl_issuer": None, "certificate_details": None, "error": "Query budget expired"})
     geo_info = _safe_get(f_geo, {})
-    osint_executor.shutdown(wait=False)
 
     details = []
 
