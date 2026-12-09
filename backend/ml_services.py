@@ -501,9 +501,9 @@ def check_virustotal(url: str) -> dict:
         if response.status_code == 200:
             data = response.json()
             stats = data['data']['attributes']['last_analysis_stats']
-            return {"malicious": stats.get('malicious', 0), "error": None}
+            return {"malicious": stats.get('malicious', 0), "status": "Safe", "error": None}
         elif response.status_code == 404:
-            return {"malicious": 0, "error": None}
+            return {"malicious": 0, "status": "Unrated", "error": None}
         else:
             return {"malicious": 0, "error": f"API Error {response.status_code}"}
     except Exception as e:
@@ -1204,8 +1204,10 @@ def detect_url_phishing(url: str) -> dict:
 
     if vt_info.get("malicious", 0) > 0:
         details.append(f"VirusTotal found {vt_info['malicious']} vendor flags (Warning)")
+    elif vt_info.get("error"):
+        details.append(f"VirusTotal: {vt_info['error']}")
     else:
-        details.append("VirusTotal: Safe/Unrated")
+        details.append(f"VirusTotal: {vt_info.get('status', 'Safe/Unrated')}")
 
     if gsb_info.get("error"):
         details.append(f"Google Safe Browsing: {gsb_info['error']}")

@@ -416,7 +416,7 @@ export default function UrlDetection() {
                 </div>
 
                 {result.handshake_status && (
-                  <div className="col-span-2 pt-2 border-t border-[#E2E6EE] dark:border-[#1E2533]">
+                  <div className="col-span-2">
                     <span className="text-[11px] font-['Silkscreen'] text-[#64748B] dark:text-[#94A3B8] uppercase block mb-1">
                       TCP / TLS Handshake Probe
                     </span>
