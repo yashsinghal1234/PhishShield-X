@@ -564,7 +564,8 @@ def calculate_trend(current_count: int, previous_count: int) -> float:
     return round(((current_count - previous_count) / previous_count) * 100, 1)
 
 @app.get("/api/stats", response_model=schemas.DashboardStatsResponse)
-def get_stats(db: Session = Depends(get_db)):
+def get_stats(response: Response, db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
     with _live_stats_lock:
         items = list(_live_history)
         total = _live_counters["total_scans"]

@@ -49,24 +49,16 @@ export default function EditorialFooter({ onLaunchScan }) {
   const location = useLocation();
 
   const [engineStatus, setEngineStatus] = useState('Checking');
-  const [threatsCount, setThreatsCount] = useState(() => {
-    try {
-      const saved = localStorage.getItem('phishshield_real_scans');
-      const parsed = saved ? parseInt(saved, 10) : 0;
-      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-    } catch {
-      return 0;
-    }
-  });
+  const [threatsCount, setThreatsCount] = useState(0);
 
-  // Live backend health check + global persisted Threats Evaluated counter
+  // Live backend health check + synchronized global Threats Evaluated counter
   useEffect(() => {
     let cancelled = false;
     const syncGlobalTelemetry = async () => {
       try {
         const [healthRes, statsRes] = await Promise.all([
-          fetch(`${getApiBaseUrl()}/health`),
-          fetch(`${getApiBaseUrl()}/api/stats`),
+          fetch(`${getApiBaseUrl()}/health`, { cache: 'no-store' }),
+          fetch(`${getApiBaseUrl()}/api/stats`, { cache: 'no-store' }),
         ]);
         if (!cancelled) {
           setEngineStatus(healthRes.ok ? 'Active' : 'Standby');
@@ -74,11 +66,6 @@ export default function EditorialFooter({ onLaunchScan }) {
             const statsData = await statsRes.json();
             if (typeof statsData.total_scans === 'number' && statsData.total_scans >= 0) {
               setThreatsCount(statsData.total_scans);
-              try {
-                localStorage.setItem('phishshield_real_scans', String(statsData.total_scans));
-              } catch {
-                // ignore storage errors
-              }
             }
           }
         }
@@ -89,10 +76,17 @@ export default function EditorialFooter({ onLaunchScan }) {
       }
     };
     syncGlobalTelemetry();
-    const healthTimer = setInterval(syncGlobalTelemetry, 30000);
+    const healthTimer = setInterval(syncGlobalTelemetry, 15000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncGlobalTelemetry();
+    };
+    window.addEventListener('focus', syncGlobalTelemetry);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       cancelled = true;
       clearInterval(healthTimer);
+      window.removeEventListener('focus', syncGlobalTelemetry);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -101,16 +95,11 @@ export default function EditorialFooter({ onLaunchScan }) {
     const handleScanEvent = async () => {
       setThreatsCount((prev) => prev + 1);
       try {
-        const res = await fetch(`${getApiBaseUrl()}/api/stats`);
+        const res = await fetch(`${getApiBaseUrl()}/api/stats`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (typeof data.total_scans === 'number' && data.total_scans >= 0) {
             setThreatsCount(data.total_scans);
-            try {
-              localStorage.setItem('phishshield_real_scans', String(data.total_scans));
-            } catch {
-              // ignore storage errors
-            }
           }
         }
       } catch {
