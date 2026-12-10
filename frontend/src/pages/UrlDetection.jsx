@@ -272,7 +272,7 @@ export default function UrlDetection() {
                       ? 'SUSPICIOUS / UNVERIFIED DESTINATION'
                       : 'URL VERIFIED LEGITIMATE'}
                   </h2>
-                  <p className="text-sm font-medium opacity-85 mt-1.5 max-w-2xl leading-relaxed">
+                  <p className="hidden md:block text-sm font-medium opacity-85 mt-1.5 max-w-2xl leading-relaxed">
                     {result.details ||
                       (result.prediction === 'Phishing'
                         ? 'This destination exhibits deceptive homoglyphs, zero-day infrastructure, or brand imitation patterns.'

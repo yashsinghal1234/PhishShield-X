@@ -318,7 +318,7 @@ export default function EmailDetection() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto py-6 sm:py-10 space-y-8 font-['Plus_Jakarta_Sans'] animate-in fade-in duration-300 pb-12">
+    <div className="w-full min-w-0 max-w-4xl mx-auto py-6 sm:py-10 space-y-8 font-['Plus_Jakarta_Sans'] animate-in fade-in duration-300 pb-12 overflow-x-hidden">
       
       {/* Hidden File Input */}
       <input
@@ -331,7 +331,7 @@ export default function EmailDetection() {
 
       {/* Clean Minimal Header */}
       <div className="text-center space-y-1.5">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight">
+        <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white tracking-tight break-words">
           Email &amp; PDF Threat Scanner
         </h1>
         <p className="text-xs sm:text-[13px] text-[#94A3B8] max-w-full mx-auto sm:whitespace-nowrap">
@@ -865,7 +865,7 @@ export default function EmailDetection() {
           
           {/* Main Verdict Card */}
           <div
-            className={`rounded-[32px] p-7 sm:p-9 text-white relative overflow-hidden shadow-2xl ${
+            className={`rounded-[24px] sm:rounded-[32px] p-5 sm:p-9 text-white relative overflow-hidden shadow-2xl ${
               result.prediction === 'Phishing'
                 ? 'bg-gradient-to-br from-[#1A0A0E] via-[#240A10] to-[#0A0D14] border border-red-900/60'
                 : result.prediction === 'Suspicious'
@@ -874,7 +874,7 @@ export default function EmailDetection() {
             }`}
           >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-              <div className="flex items-start gap-4 sm:gap-5">
+              <div className="flex items-start gap-3 sm:gap-5 min-w-0">
                 <div
                   className={`p-3.5 rounded-2xl shrink-0 flex items-center justify-center ${
                     result.prediction === 'Phishing'
@@ -893,18 +893,18 @@ export default function EmailDetection() {
                   )}
                 </div>
 
-                <div>
+                <div className="min-w-0 flex-1">
                   <span className="font-['Silkscreen'] text-xs tracking-widest uppercase opacity-80 mb-1 block">
                     ■ EVIDENTIAL EMAIL VERDICT
                   </span>
-                  <h2 className="font-['Pixelify_Sans'] text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
+                  <h2 className="font-['Pixelify_Sans'] text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight break-words">
                     {result.prediction === 'Phishing'
                       ? 'SPOOFED PHISHING PAYLOAD DETECTED'
                       : result.prediction === 'Suspicious'
                       ? 'SUSPICIOUS EMAIL WITH ANOMALOUS ROUTING'
                       : 'CLEAN AUTHENTIC EMAIL VERIFIED'}
                   </h2>
-                  <p className="text-sm font-medium opacity-85 mt-2 max-w-2xl leading-relaxed">
+                  <p className="hidden md:block text-sm font-medium opacity-85 mt-2 max-w-2xl leading-relaxed">
                     {result.details ||
                       (result.prediction === 'Phishing'
                         ? 'Severe cryptographic authentication failures and coercive psychological phrasing discovered.'
@@ -929,8 +929,8 @@ export default function EmailDetection() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
             
             {/* Column 1 (Cols 1-7): Header Reconnaissance */}
-            <div className="md:col-span-7 rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-6 sm:p-7 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-[#1E2533] pb-3">
+            <div className="md:col-span-7 min-w-0 rounded-[24px] sm:rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-5 sm:p-7 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2533] pb-3">
                 <span className="font-['Silkscreen'] text-xs uppercase tracking-wider text-[#0047FF] dark:text-[#9BBFE0]">
                   ■ ENVELOPE &amp; HEADER TELEMETRY
                 </span>
@@ -981,12 +981,12 @@ export default function EmailDetection() {
                   <span className="text-[10px] font-['Silkscreen'] text-[#94A3B8] uppercase block mb-0.5">
                     Subject Line
                   </span>
-                  <div className="p-2 rounded-lg bg-[#141A26] border border-[#1E2533] text-white font-sans font-medium text-sm">
+                  <div className="p-2 rounded-lg bg-[#141A26] border border-[#1E2533] text-white font-sans font-medium text-sm break-words">
                     {result.email_subject || 'No Subject'}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#94A3B8] pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8] pt-1">
                   <span>Date: {result.email_date || 'Current Session'}</span>
                   <span>Domain Alignment: <strong className={result.domain_alignment?.includes('MISMATCH') ? 'text-red-400' : 'text-emerald-400'}>{result.domain_alignment || 'Evaluated'}</strong></span>
                 </div>
@@ -994,9 +994,9 @@ export default function EmailDetection() {
             </div>
 
             {/* Column 2 (Cols 8-12): Cryptographic Authentication Consensus */}
-            <div className="md:col-span-5 rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-6 sm:p-7 shadow-sm space-y-4 flex flex-col justify-between">
+            <div className="md:col-span-5 min-w-0 rounded-[24px] sm:rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-5 sm:p-7 shadow-sm space-y-4 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between border-b border-[#1E2533] pb-3 mb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2533] pb-3 mb-4">
                   <span className="font-['Silkscreen'] text-xs uppercase tracking-wider text-[#0047FF] dark:text-[#9BBFE0]">
                     ■ AUTHENTICATION CONSENSUS
                   </span>
@@ -1087,8 +1087,8 @@ export default function EmailDetection() {
 
           {/* Embedded URLs Extraction & Threat Pivot */}
           {result.extracted_urls && result.extracted_urls.length > 0 && (
-            <div className="rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-6 sm:p-7 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-[#1E2533] pb-3">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-5 sm:p-7 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2533] pb-3">
                 <span className="font-['Silkscreen'] text-xs uppercase tracking-wider text-[#0047FF] dark:text-[#9BBFE0]">
                   ■ EXTRACTED EMBEDDED URLS ({result.extracted_urls.length})
                 </span>
@@ -1103,9 +1103,9 @@ export default function EmailDetection() {
                     key={idx}
                     className="p-3 rounded-xl bg-[#141A26] border border-[#1E2533] flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs"
                   >
-                    <div className="flex items-center gap-2 overflow-hidden">
-                      <span className="text-[#0047FF] font-bold">[{idx + 1}]</span>
-                      <span className="text-white truncate max-w-lg" title={targetUrl}>
+                    <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+                      <span className="text-[#0047FF] font-bold shrink-0">[{idx + 1}]</span>
+                      <span className="text-white truncate" title={targetUrl}>
                         {targetUrl}
                       </span>
                     </div>
@@ -1136,8 +1136,8 @@ export default function EmailDetection() {
 
           {/* Attachments Radar */}
           {result.attachments && result.attachments.length > 0 && (
-            <div className="rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-6 sm:p-7 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-[#1E2533] pb-3">
+            <div className="rounded-[24px] sm:rounded-[28px] bg-[#0F141F] border border-[#1E2533] p-5 sm:p-7 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E2533] pb-3">
                 <span className="font-['Silkscreen'] text-xs uppercase tracking-wider text-[#0047FF] dark:text-[#9BBFE0]">
                   ■ ATTACHED MEDIA &amp; SCRIPTS ({result.attachments.length})
                 </span>
@@ -1148,17 +1148,17 @@ export default function EmailDetection() {
                 {result.attachments.map((att, idx) => (
                   <div
                     key={idx}
-                    className={`p-3 rounded-xl border flex items-center justify-between ${
+                    className={`p-3 rounded-xl border flex items-center justify-between gap-2 min-w-0 ${
                       att.is_risky
                         ? 'bg-red-950/20 border-red-900/40 text-red-300'
                         : 'bg-[#141A26] border-[#1E2533] text-white'
                     }`}
                   >
-                    <div className="flex items-center gap-2 truncate">
-                      <Paperclip size={14} className={att.is_risky ? 'text-red-400' : 'text-[#94A3B8]'} />
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <Paperclip size={14} className={`shrink-0 ${att.is_risky ? 'text-red-400' : 'text-[#94A3B8]'}`} />
                       <span className="truncate font-bold" title={att.filename}>{att.filename}</span>
                     </div>
-                    <span className="font-['Silkscreen'] text-[9px] uppercase px-2 py-0.5 rounded bg-black/40">
+                    <span className="font-['Silkscreen'] text-[9px] uppercase px-2 py-0.5 rounded bg-black/40 shrink-0">
                       {att.is_risky ? '⚠️ HAZARDOUS' : 'CLEAN'}
                     </span>
                   </div>
